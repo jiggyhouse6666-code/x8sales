@@ -145,19 +145,6 @@ input[type=text],input[type=password],input[type=number],input[type=date],select
 .negbanner b.okv{color:var(--text);}
 .negbanner > b:first-of-type{font-family:'Noto Sans JP'; font-size:15px;}
 .psneg .ps-net .big{background:none; -webkit-background-clip:border-box; background-clip:border-box; color:var(--neg);}
-.nykcard{border-color:rgba(56,202,160,.5);}
-.nykcard h2{color:#7fe0c3;}
-.nykrow{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.07); font-size:15px;}
-.nykrow .k{flex:1; min-width:0;}
-.nykrow .k small{display:block; font-size:11px; color:var(--dim); margin-top:1px; word-break:break-all;}
-.nykrow b{font-family:'Oswald','Noto Sans JP',sans-serif; font-size:18px; white-space:nowrap; letter-spacing:.3px;}
-.nykrow.tot{border-bottom:none; padding-top:12px;}
-.nykrow.tot .k{font-weight:700;}
-.nykrow.tot b{font-size:26px;}
-.nykx{background:none; border:1px solid var(--line); color:var(--dim); border-radius:8px; font-size:12px; padding:5px 9px; white-space:nowrap;}
-.nykform{display:grid; gap:8px; margin-top:8px;}
-.nykform .two{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px;}
-.nykform input{min-width:0;}
 .ps-v.pos{color:var(--pos);}
 label.chk{display:flex; gap:10px; align-items:flex-start; font-size:13px; margin:8px 0;}
 label.chk input{width:20px; height:20px; margin-top:2px;}
@@ -843,7 +830,7 @@ const YEAR_SALES = { 'はいる': { asof: '11月は途中（11月18日時点のE
 const DORM = {"いぶ":[[10,40000],[11,40000]],"とうや":[[10,40000],[11,40000]],"ざくろ":[[10,40000],[11,40000]],"ひそか":[[10,40000],[11,40000]],"れお":[[10,40000],[11,40000]],"はるの":[[10,70000]],"みかげ":[[10,50000],[11,50000]],"まお":[[10,40000],[11,40000]],"あおい":[[11,40000]]};  // 寮費（給与シート）10月確定・11月は11/21時点のExcel
 const ADMIN_EMAIL = 'admin@x8sales.app', STAFF_EMAIL = 'staff@x8sales.app';
 const FB_VER = '12.19.0';
-const BUILD = 'sales-104 - 2026-12-03';
+const BUILD = 'sales-105 - 2026-12-03';
 
 const GRP_RANK = { asof: '10月31日営業終了時点', lists: [
   { k:'a', ym:'2026-10', label:'総合', asof:'10月31日営業終了時点', rows: [[1,"結月瑠衣","社長","X8-本店-",17906200],[2,"ひかる","社長","Taurus/X8-Scorpius-",4494900],[3,"結城春乃","VP","X8-本店-",4074200],[4,"春葵るか","PD","X8-本店-",3884900],[5,"ねむ","支配人","Taurus/X8-Scorpius-",3607700],[6,"酸りお","SV","X8-本店-",3557900],[7,"りくと","店長","Attirant",3064500],[8,"白馬 皐矢","統括","X8-本店-",2436300],[9,"千冬","主任","222",2409200],[10,"レオなるド","代表代理","Diamant",2274800],[11,"成宮鳴","Legacy Player","X8-本店-",2273100],[12,"るな","店長","Diamant",2118100],[13,"皇 澪旺","代表代理","Attirant",2082100],[14,"蒼森璃央","支配人","Believe",1948500],[15,"凪咲なぎさ","支配人","Diamant",1946400],[16,"椿 雅","店長","Believe",1812900],[17,"にの","副主任","Taurus",1568200],[18,"一ノ瀬紅","店長","222",1505400],[19,"あおい","店長","X8-Scorpius-",1487200],[20,"れん","社長","Attirant",1440700],[21,"まさや","副主任","222",1427400],[22,"神宮寺 福","Lead Player","X8-本店-",1133500],[23,"あおい","幹部補佐","X8-本店-",1130800],[24,"楓","","X8-本店-",1097300],[25,"黒崎斗夢","副主任","X8-本店-",1066600],[26,"イヴ","幹部補佐","X8-本店-",1052300],[27,"暁ときな","幹部補佐","X8-本店-",845600],[28,"N","","Believe",795400],[29,"美澄奏多","AAD","X8-本店-",784800],[30,"椿 翔大","PADV","222",779800],[31,"叶桜","","X8-Scorpius-",761600],[32,"麗夜","","Diamant",604600],[33,"りゅうが","","Believe",584200],[34,"神崎零","幹部","X8-本店-",580600],[35,"そら","PMG","X8-Scorpius-",563800],[36,"ゆうと","PMG","Attirant",557900],[37,"メロ","副主任","Taurus",534800],[38,"あまと","","Diamant",481900],[39,"アヤト","","Believe",445100],[40,"佳夜","","X8-Scorpius-",340700],[41,"しゅん","","222",276400],[42,"ミナミ","","Attirant",255600],[43,"カヲ","PMG","X8-Scorpius-",253900],[44,"こはく","","Diamant",244200],[45,"雨宮 楓","","Attirant",216600],[46,"奏","","X8-本店-",213400],[47,"はんぞう","","Taurus",209500],[48,"密","","X8-本店-",174400],[49,"うた","","Taurus",173500],[50,"冬夜","","X8-本店-",168500]] },
@@ -1076,7 +1063,6 @@ const S = {
   dayDetail: null,        // 日別画面で詳細表示中のdd
   loginRole: ME_MODE ? 'member' : 'admin', regMode: false, hex: null, priv: null, memberInfo: null, loginErr: '', loginBusy: false,
   imp: null, ex: null, extra: null, extraCache: {}, importsList: null, targetDraft: '',
-  nyk: { key: '', v: '', d: '', m: '', busy: false }   // 入金の記録フォームの入力中の内容（人＋月ごと）
 };
 let unsubMonth = null, unsubMeta = null, unsubPriv = null, unsubPrivPrev = null, unsubExtra = null;
 
@@ -2197,11 +2183,6 @@ function payslipCard(rec, ym, ex, e){
   const uri = hm ? hm.uri : null;
   const after = uri != null ? rec.net - uri : null;
   const negNet = S.role === 'admin' && rec.net < 0;
-  // 入金の記録（マイナスの人が返してくれた分）があれば、売掛控除後の金額の下に「入金」と「残り」を出す
-  const pays = nykOf(ex, ym), base = after != null ? Math.min(rec.net, after) : rec.net, left = base + pays.reduce((s, x) => s + x.v, 0);
-  const nykRows = (pays.length && base < 0)
-    ? `${uri == null ? '<div class="ps-h">入 金</div>' : ''}${pays.map(p => `<div class="ps-r"><div class="ps-k">入金${p.d ? '　' + esc(mdOf(p.d)) : ''}${p.memo ? `<div class="ps-n">${esc(p.memo)}</div>` : ''}</div><div class="ps-v pos">+${yen(p.v)}</div></div>`).join('')}${row(left < 0 ? '残り（まだ足りない分）' : '残りなし', left < 0 ? left : 0, (after != null ? '売掛控除後の金額' : '差引支給額') + ' + 入金' + (left > 0 ? '（' + yen(left) + ' 多く入金）' : left === 0 ? '（入金で全額もどりました）' : ''), 'ps-t ps-fin2')}`
-    : '';
   return `<div class="card ps${negNet ? ' psneg' : ''}"><div class="ps-title">給　与　明　細　書</div>
     <div class="ps-sub"><span>${ymLabel(ym)}分${(() => { const d = new Date(Date.now() + 9*3600e3 - 5*3600e3); return ym === d.getUTCFullYear() + '-' + String(d.getUTCMonth()+1).padStart(2,'0') ? '（現状・月の途中）' : ''; })()}</span><span>${esc(e ? e.name : '')} 様</span></div>
     <div class="ps-net"><div class="lbl">差引支給額（お給料）</div><div class="big">${negNet ? sg(rec.net) : yen(rec.net)}</div></div>
@@ -2215,7 +2196,6 @@ function payslipCard(rec, ym, ex, e){
     ${uri != null ? `<div class="ps-h">売 掛 精 算</div>
       ${row('売掛金（お客様の掛け）', -uri, hm.label + 'の売掛')}
       ${row('売掛控除後の金額', after, '差引支給額 − 売掛金', 'ps-t ps-fin2')}` : ''}
-    ${nykRows}
     <div class="ps-foot">X8 本店</div>
   </div>
   <div class="ps-act"><button class="btn" data-a="pdfps" data-t="${esc('給与明細_' + (e ? e.name : '') + '_' + ym)}">📄 PDFで保存</button><button class="btn ghost" data-a="printps" data-t="${esc('給与明細_' + (e ? e.name : '') + '_' + ym)}">🖨 印刷(A4)</button></div>`;
@@ -2290,22 +2270,17 @@ function prefetchExtras(M){
       });
   });
 }
-// 入金の記録＝マイナスの人が返してくれた分。個人ごとの保存データ(extra)の nyukin に [{id, ym, v, d, memo}] で入れる
-// （Excelや報酬一覧を取り込み直しても消えない。残り＝「売掛を引くと」＋入金の合計）
-const nykOf = (ex, ym) => (ex && Array.isArray(ex.nyukin) ? ex.nyukin : []).filter(x => x && x.ym === ym && x.v > 0);
-const nykSum = (ex, ym) => nykOf(ex, ym).reduce((s, x) => s + x.v, 0);
 const jstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 function negInfo(M, e, ex){
   const raw = M && M.pay && M.pay[e.id]; if (!raw) return null;
-  const rec = psAdjust(raw, M.ym, e) || raw;
+  const rec = hourlyAdjust(hisokaAdjust(meiAdjust(psAdjust(raw, M.ym, e), M.ym, e), M.ym, e), M.ym, e) || raw;   // 給与明細と同じ補正
   const mon = Number(M.ym.split('-')[1]);
   const hm = ex && ex.hoshu ? ex.hoshu.find(m => m.n === mon) : null;
   const uri = hm ? hm.uri : null, net = rec.net;
   const after = uri != null ? net - uri : null;
   const worst = after != null ? Math.min(net, after) : net;              // いちばん低い数字（足りない額のもと）
-  const paid = nykSum(ex, M.ym);                                          // 記録した入金の合計
-  const minus = worst < 0, remain = minus ? worst + paid : null;          // 入金を引いた残り（0以上なら全額もどった）
-  return { net, uri, after, worst, paid, remain, minus, bad: minus && remain < 0 };
+  const minus = worst < 0;
+  return { net, uri, after, worst, remain: minus ? worst : null, minus, bad: minus };
 }
 function negPayList(M){
   if (S.role !== 'admin' || !M || !M.pay) return [];
@@ -2317,9 +2292,9 @@ function negPayCard(M){
   const list = negPayList(M);
   const nNet = list.filter(x => x.i.net < 0).length, nAft = list.length - nNet;
   const fails = Object.keys(S.exFail || {}).filter(h => h in S.extraCache).length;
-  const notes = `<div class="note">お給料＝給与明細の差引支給額。売掛を引くと＝差引支給額 − 売掛金（報酬一覧を取り込んである人だけ計算）。入金を記録した人は、入金を引いた「残り」も出ます。名前を押すと給与明細が開きます。${M.ym === jstCurYm() ? '<br>今月は月の途中の数字なので、売上が増えると変わります。' : ''}${(S.exPend || 0) > 0 ? '<br>売掛を読み込み中…' : ''}${fails ? `<br>売掛を読み込めなかった人が${fails}人います。その人はお給料だけで見ています（ページを開き直すと読み直します）。` : ''}</div>`;
+  const notes = `<div class="note">お給料＝給与明細の差引支給額。売掛を引くと＝差引支給額 − 売掛金（報酬一覧を取り込んである人だけ計算）。名前を押すと給与明細が開きます。${M.ym === jstCurYm() ? '<br>今月は月の途中の数字なので、売上が増えると変わります。' : ''}${(S.exPend || 0) > 0 ? '<br>売掛を読み込み中…' : ''}${fails ? `<br>売掛を読み込めなかった人が${fails}人います。その人はお給料だけで見ています（ページを開き直すと読み直します）。` : ''}</div>`;
   if (!list.length) return `<div class="card"><h2>給料がマイナスの人（${ymLabel(M.ym)}）</h2>${(S.exPend || 0) > 0 ? '<div class="dim" style="font-size:15px">確認中…</div>' : '<div class="pos" style="font-size:16px;font-weight:700">いません ✓</div>'}${notes}</div>`;
-  const row = x => `<div class="rk tap negrow" data-a="person" data-id="${esc(x.e.id)}"><div class="nm">${esc(x.e.name)}${x.e.kind === 'ops' ? '<small>運営</small>' : ''}</div><div class="vl"><div class="${x.i.net < 0 ? 'neg' : 'dim'}"><small>お給料</small>${sgn(x.i.net)}</div>${x.i.after != null ? `<div class="${x.i.after < 0 && !x.i.paid ? 'neg' : 'dim'}"><small>売掛を引くと</small>${sgn(x.i.after)}</div>` : ''}${x.i.paid ? `<div class="neg"><small>入金 ${yen(x.i.paid)} → 残り</small><b>${sgn(x.i.remain)}</b></div>` : ''}</div></div>`;
+  const row = x => `<div class="rk tap negrow" data-a="person" data-id="${esc(x.e.id)}"><div class="nm">${esc(x.e.name)}${x.e.kind === 'ops' ? '<small>運営</small>' : ''}</div><div class="vl"><div class="${x.i.net < 0 ? 'neg' : 'dim'}"><small>お給料</small>${sgn(x.i.net)}</div>${x.i.after != null ? `<div class="${x.i.after < 0 ? 'neg' : 'dim'}"><small>売掛を引くと</small>${sgn(x.i.after)}</div>` : ''}</div></div>`;
   return `<div class="card negcard"><h2>⚠ 給料がマイナスの人（${ymLabel(M.ym)}）</h2>
     <div class="negtop"><span class="big sm neg">${list.length}人</span><span class="dim" style="font-size:12px">お給料がマイナス ${nNet}人${nAft ? '　＋　売掛を引くとマイナス ' + nAft + '人' : ''}</span></div>
     ${list.map(row).join('')}${notes}</div>`;
@@ -2329,63 +2304,7 @@ function negBanner(M, e){
   const i = negInfo(M, e, extraFor(e)); if (!i || !i.bad) return '';
   return `<div class="negbanner">⚠ <b>給料がマイナスです</b>
     <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span>お給料（差引支給額）</span><b class="${i.net < 0 ? '' : 'okv'}">${sgn(i.net)}</b></div>
-    ${i.after != null ? `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span>売掛 ${yen(i.uri)} を引くと</span><b class="${i.after < 0 && !i.paid ? '' : 'okv'}">${sgn(i.after)}</b></div>` : ''}
-    ${i.paid ? `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span>入金 ${yen(i.paid)} を引いた残り</span><b>${sgn(i.remain)}</b></div>` : ''}</div>`;
-}
-/* ---------- 入金の記録（管理者だけ）：マイナスの人が返してくれた分を残して、残りを出す ---------- */
-function nykDraft(){ const key = S.empId + '|' + S.ym; if (!S.nyk || S.nyk.key !== key) S.nyk = { key, v: '', d: '', m: '', busy: false }; return S.nyk; }
-function nyukinCard(M, e){
-  if (S.role !== 'admin' || !M || !e) return '';
-  const ex = extraFor(e), i = negInfo(M, e, ex); if (!i) return '';
-  const recs = nykOf(ex, M.ym);
-  if (!i.minus && !recs.length) return '';
-  const key = e.id + '|' + M.ym, dr = S.nyk && S.nyk.key === key ? S.nyk : { v: '', d: '', m: '', busy: false };
-  const left = i.minus ? i.remain : null;
-  return `<div class="card nykcard"><h2>💴 入金の記録（${ymLabel(M.ym)}）</h2>
-    ${i.minus ? `<div class="nykrow"><div class="k">${i.after != null && i.after <= i.net ? '売掛を引くと' : 'お給料'}</div><b class="neg">${sgn(i.worst)}</b></div>` : '<div class="dim" style="font-size:13px">いまはマイナスではありません（入金の記録だけ残っています）。</div>'}
-    ${recs.map(p => `<div class="nykrow"><div class="k">入金　${esc(mdOf(p.d) || '')}${p.memo ? `<small>${esc(p.memo)}</small>` : ''}</div><b class="pos">+${yen(p.v)}</b><button class="nykx" data-a="nykdel" data-id="${esc(p.id)}">取り消し</button></div>`).join('')}
-    ${i.minus ? `<div class="nykrow tot"><div class="k">残り${left >= 0 ? '<small>入金で全額もどりました</small>' : ''}</div><b class="${left < 0 ? 'neg' : 'pos'}">${left < 0 ? sgn(left) : yen(0)}</b></div>` : ''}
-    <div class="hr"></div>
-    <div class="lbl">入金を記録する</div>
-    <div class="nykform">
-      <input type="text" inputmode="numeric" id="nykv" placeholder="金額（例 4240）" value="${esc(dr.v)}" autocomplete="off">
-      <div class="two"><input type="date" id="nykd" value="${esc(dr.d || jstToday())}"><input type="text" id="nykm" placeholder="メモ（なくてOK）" maxlength="40" value="${esc(dr.m)}" autocomplete="off"></div>
-      <button class="btn" data-a="nykadd" ${dr.busy ? 'disabled' : ''}>${dr.busy ? '記録中…' : '入金を記録する'}</button>
-    </div>
-    <div class="note">記録すると、この人の給与明細（売掛精算の下）と「給料がマイナスの人」に、入金を引いた残りが出ます。Excelや報酬一覧を取り込み直しても消えません。</div>
-  </div>`;
-}
-async function doNykAdd(){
-  if (S.role !== 'admin' || !S.M || !S.empId) return;
-  const e = S.M.employees.find(x => x.id === S.empId); if (!e) return;
-  const dr = nykDraft(); if (dr.busy) return;
-  const v = Math.round(Number(String(dr.v || '').normalize('NFKC').replace(/[,\s¥￥円]/g, '')));
-  if (!(v > 0) || v > 100000000) { toast('金額を入れてください（例 4240）'); return; }
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(dr.d || '') ? dr.d : jstToday();
-  const rec = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ym: S.M.ym, v, d, memo: String(dr.m || '').normalize('NFKC').trim().slice(0, 40) };
-  dr.busy = true; render();
-  try {
-    const hx = hexOf(e.name), cur = await backend.getExtra(hx);
-    const arr = (cur && Array.isArray(cur.nyukin) ? cur.nyukin.slice() : []).concat([rec]);
-    await backend.saveExtra(e.name, { nyukin: arr });
-    S.extraCache[hx] = Object.assign({}, cur || {}, { name: e.name, nyukin: arr });
-    S.nyk = { key: S.empId + '|' + S.ym, v: '', d: '', m: '', busy: false };
-    toast('入金を記録しました（' + yen(v) + '）');
-  } catch (err) { dr.busy = false; toast('保存できませんでした。もう一度おしてください'); }
-  render();
-}
-async function doNykDel(id){
-  if (S.role !== 'admin' || !S.M || !S.empId) return;
-  const e = S.M.employees.find(x => x.id === S.empId); if (!e) return;
-  if (!confirm('この入金の記録を取り消します。よろしいですか？')) return;
-  try {
-    const hx = hexOf(e.name), cur = await backend.getExtra(hx);
-    const arr = (cur && Array.isArray(cur.nyukin) ? cur.nyukin : []).filter(x => x.id !== id);
-    await backend.saveExtra(e.name, { nyukin: arr });
-    S.extraCache[hx] = Object.assign({}, cur || {}, { name: e.name, nyukin: arr });
-    toast('取り消しました');
-  } catch (err) { toast('取り消せませんでした'); }
-  render();
+    ${i.after != null ? `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span>売掛 ${yen(i.uri)} を引くと</span><b class="${i.after < 0 ? '' : 'okv'}">${sgn(i.after)}</b></div>` : ''}</div>`;
 }
 function viewPerson(){
   const M = S.M; if (!M) return noData();
@@ -2433,7 +2352,7 @@ function viewPerson(){
     <div class="note">月間目標は店舗全体のみです（個人目標は未設定）。</div>
   </div>
   ${detail ? (() => { const x = extraFor(e); return newOpsCard(e) + termsCard((OPS_TERMS[e.name]) || (x && x.terms && x.terms.tiers ? x.terms : null)) + extraCards(x); })() : ''}
-  ${detail ? (() => { const rec = S.role === 'admin' ? (M.pay && M.pay[e.id]) : (S.priv && S.priv.pay); return attendanceCard(M, e, rec) + payslipCard(rec, M.ym, extraFor(e), e) + nyukinCard(M, e); })() : ''}
+  ${detail ? (() => { const rec = S.role === 'admin' ? (M.pay && M.pay[e.id]) : (S.priv && S.priv.pay); return attendanceCard(M, e, rec) + payslipCard(rec, M.ym, extraFor(e), e); })() : ''}
   ${!detail ? '<div class="card"><h2>🔒 日別履歴</h2><div class="dim">日別の数字は、本人の個人ログイン、または管理者だけが見られます。</div></div>' : `<div class="card"><h2>日別履歴</h2>
     <div class="scrollx"><table class="tbl"><thead><tr><th>営業日</th><th>小計</th><th>総売</th><th>本数</th><th>新規</th><th>飲</th><th>送</th><th>ヘ</th><th>同</th></tr></thead><tbody>
     ${hist.slice().reverse().map(({ d, r }) => `<tr ${S.role === 'admin' ? `class="tap" data-a="openday" data-d="${d}"` : ''}><td>${Number(M.ym.split('-')[1])}/${Number(d)}</td><td>${fmt(r[0])}</td><td>${fmt(r[1])}</td>${[2, 4, 5, 7, 6, 3].map(i => `<td class="${r[i] ? '' : 'z'}">${fmt(r[i])}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="9" class="dim">実績なし</td></tr>'}
@@ -2709,22 +2628,16 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'settarget') doSetTarget();
   else if (a === 'loadimports') { try { S.importsList = await backend.listImports(); } catch (e) { toast('履歴を読み込めませんでした'); } render(); }
   else if (a === 'restore') doRestore();
-  else if (a === 'nykadd') doNykAdd();
-  else if (a === 'nykdel') doNykDel(el.dataset.id);
 });
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'empq') { S.empQuery = ev.target.value; if (!ev.isComposing) render(); }   // 変換中（濁点など）は作り直さない
   if (ev.target.id === 'tgt') S.targetDraft = ev.target.value;
-  if (ev.target.id === 'nykv') nykDraft().v = ev.target.value;
-  if (ev.target.id === 'nykd') nykDraft().d = ev.target.value;
-  if (ev.target.id === 'nykm') nykDraft().m = ev.target.value;
 });
 document.addEventListener('compositionend', (ev) => { if (ev.target.id === 'empq') { S.empQuery = ev.target.value; render(); } });
 document.addEventListener('change', (ev) => {
   if (ev.target.id === 'efile' && ev.target.files && ev.target.files.length) { const fs = Array.from(ev.target.files); ev.target.value = ''; doParseExtra(fs); }
   if (ev.target.id === 'xfile' && ev.target.files && ev.target.files[0]) { const fs = Array.from(ev.target.files).sort((a, b) => a.name.localeCompare(b.name)); ev.target.value = ''; S.impQueue = fs.slice(1); doParse(fs[0]); }
   if (ev.target.id === 'allowrm' && S.imp) S.imp.allowRemove = ev.target.checked;
-  if (ev.target.id === 'nykd') nykDraft().d = ev.target.value;
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ['pw', 'pw2', 'nm', 'code'].includes(ev.target.id)) doLogin(); });
 window.addEventListener('online', () => { $('#offline').style.display = 'none'; });
@@ -2877,7 +2790,7 @@ async function doRestore(){
   catch (e) { S.phase = 'fatal'; S.fatal = '接続できませんでした。電波を確認して、再読み込みしてください。'; render(); return; }
   backend.onAuth((info) => {
     if (unsubMonth) { unsubMonth(); unsubMonth = null; } if (unsubMeta) { unsubMeta(); unsubMeta = null; } if (unsubPriv) { unsubPriv(); unsubPriv = null; } if (unsubPrivPrev) { unsubPrivPrev(); unsubPrivPrev = null; } if (unsubExtra) { unsubExtra(); unsubExtra = null; }
-    S.extra = null; S.extraCache = {}; S.unlocked = false; S.priv = null; S.privPrev = null; S.empId = null; S.memberInfo = null; S.dayView = 'cal'; S.rankScope = 'month'; S.nyk = { key: '', v: '', d: '', m: '', busy: false };
+    S.extra = null; S.extraCache = {}; S.unlocked = false; S.priv = null; S.privPrev = null; S.empId = null; S.memberInfo = null; S.dayView = 'cal'; S.rankScope = 'month'; 
     if (!info) { S.phase = 'login'; S.role = null; S.hex = null; S.M = null; S.ym = null; S.meta = { months: [], targets: {} }; render(); return; }
     S.hex = info.hex || null; if (info.role !== 'member') S.empId = lsGet('x8s_emp') || null;
     startApp(info.role);
