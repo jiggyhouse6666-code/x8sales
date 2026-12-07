@@ -723,7 +723,7 @@ const YEAR_SALES = { 'はいる': { asof: '11月は途中（11月18日時点のE
 const DORM = {"いぶ":[[10,40000],[11,40000]],"とうや":[[10,40000],[11,40000]],"ざくろ":[[10,40000],[11,40000]],"ひそか":[[10,40000]],"れお":[[10,40000],[11,40000]],"はるの":[[10,70000]],"みかげ":[[10,50000],[11,50000]],"まお":[[10,40000],[11,40000]],"あおい":[[11,40000]]};  // 寮費（給与シート）10月確定・11月は11/21時点のExcel
 const ADMIN_EMAIL = 'admin@x8sales.app', STAFF_EMAIL = 'staff@x8sales.app';
 const FB_VER = '12.19.0';
-const BUILD = 'sales-94 - 2026-12-08';
+const BUILD = 'sales-95 - 2026-12-08';
 
 const GRP_RANK = { asof: '10月28日営業終了時点', lists: [
   { k:'a', label:'総合', rows: [[1,"結月瑠衣","社長","X8-本店-",17812800],[2,"春葵るか","PD","X8-本店-",3709400],[3,"酸りお","SV","X8-本店-",3557900],[4,"結城春乃","幹部","X8-本店-",3336300],[5,"ひかる","社長","Taurus/Regulus-Lounge-",2742300],[6,"ねむ","支配人","Taurus/Regulus-Lounge-",2363300],[7,"りくと","店長","Attirant",2308000],[8,"白馬 皐矢","統括","X8-本店-",2299500],[9,"千冬","主任","222",2290200],[10,"成宮鳴","Legacy Player","X8-本店-",2074700],[11,"るな","店長","Diamant",1788500],[12,"レオなるド","代表代理","Diamant",1749500],[13,"皇 澪旺","代表代理","Attirant",1634700],[14,"椿 雅","店長","Believe",1630900],[15,"一ノ瀬紅","店長","222",1431000],[16,"にの","PMG","Taurus",1400900],[17,"蒼森璃央","支配人","Believe",1379900],[18,"凪咲なぎさ","支配人","Diamant",1293400],[19,"まさや","副主任","222",1216600],[20,"神宮寺 福","Lead Player","X8-本店-",1133500],[21,"あおい","幹部補佐","X8-本店-",1063800],[22,"イヴ","幹部補佐","X8-本店-",1042300],[23,"黒崎斗夢","副主任","X8-本店-",1021800],[24,"れん","社長","Attirant",1007600],[25,"楓","","X8-本店-",881500],[26,"あおい","店長","Regulus-Lounge-",868300],[27,"暁ときな","幹部補佐","X8-本店-",779600],[28,"美澄奏多","AAD","X8-本店-",757400],[29,"椿 翔大","PADV","222",755900],[30,"叶桜","","Regulus-Lounge-",699700],[31,"神崎零","幹部","X8-本店-",575600],[32,"N","","Believe",562100],[33,"ゆうと","PMG","Attirant",553500],[34,"そら","PMG","Regulus-Lounge-",503000],[35,"あまと","","Diamant",494100],[36,"りゅうが","","Believe",474400],[37,"メロ","副主任","Taurus",470100],[38,"麗夜","","Diamant",464100],[39,"アヤト","","Believe",419500],[40,"佳夜","","Regulus-Lounge-",290100],[41,"しゅん","","222",272000],[42,"ミナミ","","Attirant",255600],[43,"奏","","X8-本店-",213400],[44,"こはく","","Diamant",209100],[45,"カヲ","PMG","Regulus-Lounge-",201000],[46,"はんぞう","","Taurus",191800],[47,"雨宮 楓","","Attirant",188700],[48,"うた","","Taurus",173500],[49,"冬夜","","X8-本店-",168500],[50,"兎","","Attirant",167300],[51,"恋白 凛","","Taurus",163700],[52,"れい","","Taurus",161500],[53,"密","","X8-本店-",151500],[54,"瀬恋","","Diamant",142000],[55,"なつき","","222",138300],[56,"猫宮 はいる","","X8-本店-",128700],[57,"なおと","","Attirant",118100],[58,"鈴屋 什造","","X8-本店-",110400],[59,"桜翔","","Believe",103200],[60,"みさき","","Diamant",100200],[61,"なお","","Regulus-Lounge-",99400],[62,"さの","","222",96200],[63,"海景","","X8-本店-",64200],[64,"せな","","X8-本店-",47600],[65,"ゆうしん","","Attirant",44500],[66,"舞桜","","X8-本店-",43700],[67,"こーき","","X8-本店-",37900],[68,"成瀬 伊織","","Taurus",37500],[69,"大魔王","","X8-本店-",36900],[70,"ラム","","Diamant",36200],[71,"なおき","","222",30700],[72,"やまと","","Believe",22900],[73,"じん","","X8-本店-",20000],[74,"帝神月零織","","X8-本店-",18100],[75,"来夢","","222",13600],[76,"ぽん","","Taurus",12500],[77,"さつき","","Believe",10000],[78,"まなと","","Taurus",10000],[79,"眞月尽柘榴","","X8-本店-",10000],[80,"とむ","","222",6900],[81,"むの","","Taurus",6400],[82,"凰","","222",5800],[83,"りゅう","","X8-本店-",5000],[84,"おとぎ","","X8-本店-",5000]] },
@@ -2079,7 +2079,7 @@ function render(){
   const tabs = ME_MODE ? ((canRank || canGrp) ? [['rank', '🏆', 'ランキング'], ['pers', '👤', '自分の実績']] : [['pers', '👤', '自分の実績']]) : [['home', '🏠', 'ホーム'], ['rank', '🏆', 'ランキング']];
   if (!ME_MODE) { if (S.role === 'admin') tabs.push(['days', '📅', '日別']); tabs.push(['pers', '👤', '個人']); }
   if (S.role === 'admin' && !ME_MODE) tabs.push(['shift', '🗓', '出勤表']);
-  if (ME_MODE && S.role === 'member') tabs.push(['shift', '🗓', '出勤表']);
+  if (ME_MODE && S.role === 'member' && shTabOk()) tabs.push(['shift', '🗓', '出勤表']);
   if (S.role === 'admin') tabs.push(['admin', '⚙️', '管理']);
   if (ME_MODE) S.tab = ((canRank || canGrp) && S.tab === 'rank') ? 'rank' : (S.tab === 'shift' ? 'shift' : 'pers');
   if (!ME_MODE && S.role !== 'admin' && S.tab === 'shift') S.tab = 'home';
@@ -2143,7 +2143,9 @@ function shValidate(days){
 }
 const SH_REG = ['るい','めい','とむ','いぶ','れい','ときな','とうや','ざくろ','れお','はいる','かえで','あおい','のあ','じん','ゆう','みつき','らいむ'];
 const SH_OPS = ['るか','こうや','りお','かなた','ふく'];   // 紙のオレンジの帯（ふくまでがレギュラー）
-const SH_PART = ['はるの','みかげ','まお','だいや','にいな','かなで','やまと','こーき','だいまおう','りゅう','せるる','れん','おとぎ','ふうが','みなと','やみ'];   // 紙の下の段（バイト）
+const SH_PART = ['はるの','みかげ','まお','だいや','にいな','かなで','やまと','こーき','こうき','だいまおう','りゅう','せるる','れん','おとぎ','ふうが','みなと','やみ','せつな'];   // 紙の下の段（バイト）
+const shTracked = (name) => SH_REG.includes(name) || SH_OPS.includes(name) || SH_PART.includes(name);   // ここまでがシフトを取る人。名簿のそれ以外の人は取らない
+const shTabOk = () => { const m = S.M && S.M.employees.find(x => hexOf(x.name) === S.hex); return !!(m && shTracked(m.name)); };
 const shIsReg = (name) => SH_REG.includes(name) || SH_OPS.includes(name);
 function shGroups(emps){ // emps: [{e,h}]
   const by = {}; emps.forEach(x => { by[x.e.name] = x; });
@@ -2221,6 +2223,7 @@ function viewShiftMember(){
   const me = shMe();
   if (!S.M) return '<div class="loading">読み込み中…</div>';
   if (!me) return '<div class="card"><div class="note">名簿に自分の名前が見つかりません。</div></div>';
+  if (!shTracked(me.name)) return '<div class="card"><div class="note">あなたは出勤表の提出対象ではありません。</div></div>';
   const doc = shSt.mine, c = shSt.cfg, now = Date.now(), ph = shPhase(c, now);
   const canCreate = !doc && ph === 'open';
   const canEdit = !!doc && (doc.editCount || 0) < 1 && c && now <= c.editDue && ph !== 'before' && ph !== 'unset';
@@ -2245,7 +2248,7 @@ function shActual(e, i){ // 売上の入力があった日か（その月のデ�
 }
 function viewShiftAdmin(){
   if (!S.M) return '<div class="loading">読み込み中…</div>';
-  const emps = S.M.employees.map(e => ({ e, h: hexOf(e.name) }));
+  const emps = S.M.employees.filter(e => shTracked(e.name)).map(e => ({ e, h: hexOf(e.name) }));
   const subm = emps.filter(x => shSt.data[x.h]), miss = emps.filter(x => !shSt.data[x.h]), edited = subm.filter(x => (shSt.data[x.h].editCount || 0) >= 1);
   const cd = shSt.cfgDraft || { open: shLocalVal(shSt.cfg && shSt.cfg.open), submitDue: shLocalVal(shSt.cfg && shSt.cfg.submitDue), editDue: shLocalVal(shSt.cfg && shSt.cfg.editDue) };
     const head = `<tr><th class="no">No</th><th class="c1">キャスト</th>${SH_DAYS.map((w, i) => `<th>${w}<small>${shMD(shDate(shSt.week, i))}</small></th>`).join('')}<th>日数</th></tr>`;
@@ -2283,7 +2286,7 @@ function shPersonCard(){
     if (S.role !== 'admin' && S.role !== 'member') return '';
     shEnsure();
     let e = null; if (S.role === 'member') e = shMe(); else e = S.M && S.empId && S.M.employees.find(x => x.id === S.empId);
-    if (!e) return '';
+    if (!e || !shTracked(e.name)) return '';
     const d = shDocOf(hexOf(e.name));
     return `<div class="card"><h2>週間シフト（${shWeekLabel(shSt.week)}）</h2>${d ? d.days.map((c, i) => `<div class="shrow"><div class="shd">${SH_DAYS[i]}<small>${shMD(shDate(shSt.week, i))}</small></div><div class="shtm" style="font-weight:700">${shCell(c)}</div></div>`).join('') : '<div class="note">まだ提出されていません</div>'}
       <button class="btn ghost small" data-a="tab" data-t="shift" style="margin-top:8px">出勤表を開く</button></div>`;
@@ -2292,11 +2295,11 @@ function shPersonCard(){
 
 /* ---- 印刷（A4・紙の出勤予定表と同じ見た目） ---- */
 function shPrintHtml(){
-  const emps = S.M.employees.map(e => ({ e, h: hexOf(e.name) })), G = shGroups(emps); let no = 0;
+  const emps = S.M.employees.filter(e => shTracked(e.name)).map(e => ({ e, h: hexOf(e.name) })), G = shGroups(emps); let no = 0;
   const bd = 'border:1px solid #222;', cell = bd + 'padding:0 3px;height:21px;text-align:center;font-size:12px;font-weight:700;white-space:nowrap';
   const row = (x, bg) => { no++; const d = shSt.data[x.h]; return `<tr style="background:${bg}"><td style="${cell}width:26px">${no}</td><td style="${cell}text-align:left;padding-left:8px;width:90px">${esc(x.e.name)}</td>${SH_DAYS.map((w, i) => `<td style="${cell}">${d ? esc(shCellP(d.days[i])) : ''}</td>`).join('')}</tr>`; };
   const sep = (t) => `<tr><td colspan="9" style="padding:6px 2px 2px;font-size:11px;font-weight:700;color:#555">${t}</td></tr>`;
-  const body = G.reg.map(x => row(x, '#fff')).join('') + G.ops.map(x => row(x, '#f6dcb4')).join('')
+  const body = G.reg.map(x => row(x, '#fff')).join('') + G.ops.map(x => row(x, '#fff')).join('')
     + (G.part.length ? sep('バイト') + G.part.map(x => row(x, '#e3e6ee')).join('') : '') + (G.other.length ? sep('その他') + G.other.map(x => row(x, '#e3e6ee')).join('') : '');
   const th = bd + 'background:#f2f2f2;font-size:12px;padding:2px 3px;text-align:center';
   return `<div style="width:794px;background:#fff;color:#111;padding:18px 24px;box-sizing:border-box;font-family:'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif">
@@ -2385,7 +2388,7 @@ document.addEventListener('change', (ev) => {
 .shh{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}.shh .dim{font-size:12px;margin-top:2px}
 .shcfg{display:grid;gap:8px}.shcfg label{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--dim);gap:10px}.shcfg input{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px;font-size:14px}
 .shgrid td,.shgrid th{white-space:nowrap;font-size:12px;text-align:center;padding:6px 7px}.shgrid td.c1{text-align:left;font-weight:700}.shgrid th small{display:block;font-weight:400;color:var(--dim);font-size:10px}
-.shgrid tr.shreg td{background:#17151e}.shgrid tr.shops td{background:#3a2f17}.shgrid tr.shpart td{background:#1d2030}.shgrid tr.shsep td{background:transparent;color:var(--gold);font-size:11px;text-align:left;padding:8px 4px 2px}.shgrid td.no,.shgrid th.no{color:var(--dim);width:26px;padding:6px 3px}.shgrid tr.shmiss td.c1{color:#ffd6da}.shgrid td{font-weight:700}
+.shgrid tr.shreg td{background:#17151e}.shgrid tr.shops td{background:#17151e}.shgrid tr.shpart td{background:#1d2030}.shgrid tr.shsep td{background:transparent;color:var(--gold);font-size:11px;text-align:left;padding:8px 4px 2px}.shgrid td.no,.shgrid th.no{color:var(--dim);width:26px;padding:6px 3px}.shgrid tr.shmiss td.c1{color:#ffd6da}.shgrid td{font-weight:700}
 .shbtn button.on.off{background:#2b2d38;color:var(--dim);border-color:#555}.shgrid td.z{color:var(--dim)}
 .shtag{font-style:normal;font-size:10px;margin-left:4px;padding:1px 5px;border-radius:6px;background:#2a2212;color:var(--gold)}.shtag.r{background:#5a1f26;color:#ffd6da}
 .shgrid em{display:block;font-style:normal;font-size:9px}.shgrid em.ok{color:var(--pos)}.shgrid em.ng{color:var(--neg)}
