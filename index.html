@@ -830,7 +830,7 @@ const YEAR_SALES = { 'はいる': { asof: '11月は途中（11月18日時点のE
 const DORM = {"いぶ":[[10,40000],[11,40000]],"とうや":[[10,40000],[11,40000]],"ざくろ":[[10,40000],[11,40000]],"ひそか":[[10,40000],[11,40000]],"れお":[[10,40000],[11,40000]],"はるの":[[10,70000]],"みかげ":[[10,50000],[11,50000]],"まお":[[10,40000],[11,40000]],"あおい":[[11,40000]]};  // 寮費（給与シート）10月確定・11月は11/21時点のExcel
 const ADMIN_EMAIL = 'admin@x8sales.app', STAFF_EMAIL = 'staff@x8sales.app';
 const FB_VER = '12.19.0';
-const BUILD = 'sales-108 - 2026-12-07';
+const BUILD = 'sales-109 - 2026-12-07';
 
 const GRP_RANK = { asof: '10月31日営業終了時点', lists: [
   { k:'a', ym:'2026-10', label:'総合', asof:'10月31日営業終了時点', rows: [[1,"結月瑠衣","社長","X8-本店-",17906200],[2,"ひかる","社長","Taurus/X8-Scorpius-",4494900],[3,"結城春乃","VP","X8-本店-",4074200],[4,"春葵るか","PD","X8-本店-",3884900],[5,"ねむ","支配人","Taurus/X8-Scorpius-",3607700],[6,"酸りお","SV","X8-本店-",3557900],[7,"りくと","店長","Attirant",3064500],[8,"白馬 皐矢","統括","X8-本店-",2436300],[9,"千冬","主任","222",2409200],[10,"レオなるド","代表代理","Diamant",2274800],[11,"成宮鳴","Legacy Player","X8-本店-",2273100],[12,"るな","店長","Diamant",2118100],[13,"皇 澪旺","代表代理","Attirant",2082100],[14,"蒼森璃央","支配人","Believe",1948500],[15,"凪咲なぎさ","支配人","Diamant",1946400],[16,"椿 雅","店長","Believe",1812900],[17,"にの","副主任","Taurus",1568200],[18,"一ノ瀬紅","店長","222",1505400],[19,"あおい","店長","X8-Scorpius-",1487200],[20,"れん","社長","Attirant",1440700],[21,"まさや","副主任","222",1427400],[22,"神宮寺 福","Lead Player","X8-本店-",1133500],[23,"あおい","幹部補佐","X8-本店-",1130800],[24,"楓","","X8-本店-",1097300],[25,"黒崎斗夢","副主任","X8-本店-",1066600],[26,"イヴ","幹部補佐","X8-本店-",1052300],[27,"暁ときな","幹部補佐","X8-本店-",845600],[28,"N","","Believe",795400],[29,"美澄奏多","AAD","X8-本店-",784800],[30,"椿 翔大","PADV","222",779800],[31,"叶桜","","X8-Scorpius-",761600],[32,"麗夜","","Diamant",604600],[33,"りゅうが","","Believe",584200],[34,"神崎零","幹部","X8-本店-",580600],[35,"そら","PMG","X8-Scorpius-",563800],[36,"ゆうと","PMG","Attirant",557900],[37,"メロ","副主任","Taurus",534800],[38,"あまと","","Diamant",481900],[39,"アヤト","","Believe",445100],[40,"佳夜","","X8-Scorpius-",340700],[41,"しゅん","","222",276400],[42,"ミナミ","","Attirant",255600],[43,"カヲ","PMG","X8-Scorpius-",253900],[44,"こはく","","Diamant",244200],[45,"雨宮 楓","","Attirant",216600],[46,"奏","","X8-本店-",213400],[47,"はんぞう","","Taurus",209500],[48,"密","","X8-本店-",174400],[49,"うた","","Taurus",173500],[50,"冬夜","","X8-本店-",168500]] },
@@ -953,6 +953,22 @@ async function makeFirebaseBackend(){
       suppress = false; const i = infoOf(auth.currentUser); curRole = i && i.role; if (theCb) theCb(i);
     },
     async changePassword(pw){ await Au.updatePassword(auth.currentUser, pw); },
+    async exportAll(){
+      const cols = ['meta', 'months', 'full', 'priv', 'invites', 'imports', 'members', 'shiftWeeks', 'shifts'];
+      const out = { format: 'x8sales-backup', version: 1, at: Date.now(), data: {} };
+      const enc = (v) => { if (v == null) return v; if (typeof v.toMillis === 'function') return { __ts: v.toMillis() }; if (Array.isArray(v)) return v.map(enc); if (typeof v === 'object') { const o = {}; Object.keys(v).forEach(k => { o[k] = enc(v[k]); }); return o; } return v; };
+      for (const c of cols) {
+        try { const s = await F.getDocs(F.collection(db, c)); out.data[c] = {}; s.forEach(d => { out.data[c][d.id] = enc(d.data()); }); }
+        catch (e) { out.data[c] = null; out.errors = (out.errors || []).concat(c); }
+      }
+      return out;
+    },
+    async importAll(obj){
+      const dec = (v) => { if (v == null) return v; if (Array.isArray(v)) return v.map(dec); if (typeof v === 'object') { if (Object.keys(v).length === 1 && typeof v.__ts === 'number') return F.Timestamp.fromMillis(v.__ts); const o = {}; Object.keys(v).forEach(k => { o[k] = dec(v[k]); }); return o; } return v; };
+      const items = []; Object.keys(obj.data).forEach(c => { if (c === 'members' || !obj.data[c]) return; Object.keys(obj.data[c]).forEach(id => items.push([c, id, obj.data[c][id]])); });
+      for (let i = 0; i < items.length; i += 300) { const b = F.writeBatch(db); items.slice(i, i + 300).forEach(([c, id, d]) => b.set(F.doc(db, c, id), dec(d))); await b.commit(); }
+      return items.length;
+    },
     subShiftWeek(ws, cb, err){ return F.onSnapshot(F.doc(db, 'shiftWeeks', ws), (s) => cb(s.exists() ? s.data() : null), err || (() => {})); },
     subShifts(ws, cb, err){ return F.onSnapshot(F.query(F.collection(db, 'shifts'), F.where('week', '==', ws)), (s) => { const m = {}; s.forEach(d => { const x = d.data(); m[x.owner] = x; }); cb(m); }, err || (() => {})); },
     subMyShift(ws, hex, cb, err){ return F.onSnapshot(F.doc(db, 'shifts', ws + '_' + hex), (s) => cb(s.exists() ? s.data() : null), err || (() => {})); },
@@ -1063,6 +1079,8 @@ function makeTestBackend(){
     async setTeam(h, team){ T.meta.teams = T.meta.teams || {}; T.meta.teams[h] = team; },
     async listImports(){ return T.imports || []; },
     async restorePrev(){ throw new Error('テストでは使えません'); },
+    async exportAll(){ return { format: 'x8sales-backup', version: 1, at: Date.now(), data: { meta: { app: { months: ['2026-12'] } }, shifts: {} } }; },
+    async importAll(o){ TEST.restored = o; return 1; },
     subShiftWeek(ws, cb){ const T = TEST; T.shW = T.shW || {}; (T.shWL = T.shWL || []).push([ws, cb]); setTimeout(() => cb(T.shW[ws] || null), 0); return () => {}; },
     subShifts(ws, cb){ const T = TEST; T.shD = T.shD || {}; (T.shDL = T.shDL || []).push([ws, cb]); setTimeout(() => cb(shTestMap(ws)), 0); return () => {}; },
     subMyShift(ws, hex, cb){ const T = TEST; T.shD = T.shD || {}; (T.shML = T.shML || []).push([ws, hex, cb]); setTimeout(() => cb(T.shD[ws + '_' + hex] || null), 0); return () => {}; },
@@ -2452,7 +2470,8 @@ function viewPerson0(){
 }
 
 /* ---------- admin ---------- */
-function viewAdmin(){
+function viewAdmin(){ return viewAdmin0() + bkCard(); }
+function viewAdmin0(){
   if (S.role !== 'admin') return '<div class="empty">管理者のみ使えます</div>';
   const imp = S.imp;
   return `
@@ -2891,6 +2910,65 @@ document.addEventListener('change', (ev) => {
 .shtag{font-style:normal;font-size:10px;margin-left:4px;padding:1px 5px;border-radius:6px;background:#2a2212;color:var(--gold)}.shtag.r{background:#5a1f26;color:#ffd6da}
 .shgrid em{display:block;font-style:normal;font-size:9px}.shgrid em.ok{color:var(--pos)}.shgrid em.ng{color:var(--neg)}
 `; document.head.appendChild(css); })();
+
+/* ================= 全データのバックアップ（管理者だけ） ================= */
+const bkSt = { busy: false, pending: null, msg: '' };
+const BK_NAMES = { meta: '設定', months: '月(公開用)', full: '月(全データ)', priv: '個人の記録', invites: '招待コード', imports: '取り込み履歴', members: '登録メンバー', shiftWeeks: '出勤表の期限', shifts: '出勤表' };
+function bkCard(){
+  if (S.role !== 'admin') return '';
+  const last = lsGet('x8s_bk');
+  const p = bkSt.pending;
+  return `<div class="card"><h2>全データのバックアップ</h2>
+    <div class="note" style="margin-top:0">月の売上、給料、出勤表、設定をすべて1つのファイルに保存します。週に1回ほど保存して、端末やクラウドに置いておくと安心です。</div>
+    <div class="note">最後に保存した日時: ${last ? esc(last) : 'まだ保存していません'}</div>
+    ${bkSt.msg ? `<div class="note" style="color:var(--gold)">${esc(bkSt.msg)}</div>` : ''}
+    <button class="btn" data-a="bk_save" ${bkSt.busy ? 'disabled' : ''} style="margin-top:8px">${bkSt.busy ? '処理中…' : 'バックアップを保存する'}</button>
+    <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,.08);padding-top:12px">
+      <div class="note" style="margin:0 0 8px">保存したファイルから戻す（同じ名前のデータは上書きされます。ファイルに無いデータは消えません）</div>
+      <input type="file" id="bkfile" accept=".json" style="display:none">
+      <button class="btn ghost small" data-a="bk_pick">ファイルを選ぶ</button>
+      ${p ? `<div class="card" style="margin-top:10px;background:var(--card2)"><div style="font-weight:700">${esc(p.at)} のバックアップ</div>
+        <div class="note">${Object.keys(p.counts).map(k => esc(BK_NAMES[k] || k) + ' ' + p.counts[k] + '件').join(' ／ ')}</div>
+        <div class="note" style="color:var(--neg)">登録メンバー（ログイン情報）は、安全のため戻しません。戻したあと、画面を開き直してください。</div>
+        <div class="row2" style="margin-top:8px"><button class="btn ghost" data-a="bk_cancel">やめる</button><button class="btn" data-a="bk_restore" ${bkSt.busy ? 'disabled' : ''}>この内容で戻す</button></div></div>` : ''}
+    </div></div>`;
+}
+document.addEventListener('click', async (ev) => {
+  const el = ev.target.closest('[data-a^="bk_"]'); if (!el) return;
+  const a = el.dataset.a;
+  if (a === 'bk_pick') { const f = document.getElementById('bkfile'); if (f) f.click(); }
+  else if (a === 'bk_cancel') { bkSt.pending = null; render(); }
+  else if (a === 'bk_save') {
+    bkSt.busy = true; bkSt.msg = ''; render();
+    try {
+      const o = await backend.exportAll();
+      const blob = new Blob([JSON.stringify(o)], { type: 'application/json' });
+      const d = new Date(), nm = 'x8sales-backup-' + d.getFullYear() + shPad(d.getMonth() + 1) + shPad(d.getDate()) + '-' + shPad(d.getHours()) + shPad(d.getMinutes()) + '.json';
+      const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = nm; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
+      lsSet('x8s_bk', shDT(Date.now()));
+      const n = Object.keys(o.data).reduce((s, k) => s + (o.data[k] ? Object.keys(o.data[k]).length : 0), 0);
+      bkSt.msg = '保存しました（' + nm + '・' + n + '件）' + (o.errors && o.errors.length ? '。読めなかった項目: ' + o.errors.map(k => BK_NAMES[k] || k).join('、') + '（出勤表のルールを貼る前は、出勤表は読めません）' : '');
+    } catch (e) { bkSt.msg = '保存できませんでした。通信を確認して、もう一度押してください。'; }
+    bkSt.busy = false; render();
+  }
+  else if (a === 'bk_restore') {
+    if (!bkSt.pending || bkSt.busy) return; bkSt.busy = true; render();
+    try { const n = await backend.importAll(bkSt.pending.raw); bkSt.msg = '戻しました（' + n + '件）。画面を開き直してください。'; bkSt.pending = null; }
+    catch (e) { bkSt.msg = '戻せませんでした。途中まで戻った可能性があります。もう一度試してください。'; }
+    bkSt.busy = false; render();
+  }
+});
+document.addEventListener('change', async (ev) => {
+  if (!ev.target || ev.target.id !== 'bkfile' || !ev.target.files || !ev.target.files[0]) return;
+  const f = ev.target.files[0]; ev.target.value = '';
+  try {
+    const o = JSON.parse(await f.text());
+    if (!o || o.format !== 'x8sales-backup' || !o.data) throw new Error('x');
+    const counts = {}; Object.keys(o.data).forEach(k => { if (o.data[k]) counts[k] = Object.keys(o.data[k]).length; });
+    bkSt.pending = { raw: o, counts, at: shDT(o.at) }; bkSt.msg = '';
+  } catch (e) { bkSt.pending = null; bkSt.msg = 'このファイルは、バックアップファイルではないようです。'; }
+  render();
+});
 
 /* ---------- events ---------- */
 document.addEventListener('change', async (ev) => {
