@@ -1,0 +1,25 @@
+    // ===== 出勤表（ここから）。いまのルールの「match /{other=**}」の行より上に貼る =====
+    match /shiftWeeks/{w} {
+      allow read: if isViewer();
+      allow write: if isAdmin();
+    }
+    match /shifts/{id} {
+      // 管理者は全員分。本人は自分の分だけ（書類IDの終わりが自分のID）
+      allow read: if isAdmin() || (isMember() && id.matches('^[0-9-]+_' + localPart() + '$'));
+      // 本人の初回提出：自分の分・修正0回・提出期間内だけ
+      allow create: if isMember()
+        && request.resource.data.owner == localPart()
+        && id == request.resource.data.week + '_' + localPart()
+        && request.resource.data.editCount == 0
+        && request.time.toMillis() >= get(/databases/$(database)/documents/shiftWeeks/$(request.resource.data.week)).data.open
+        && request.time.toMillis() <= get(/databases/$(database)/documents/shiftWeeks/$(request.resource.data.week)).data.submitDue;
+      // 本人の修正：1回だけ・修正期限内だけ
+      allow update: if isMember()
+        && resource.data.owner == localPart()
+        && request.resource.data.owner == localPart()
+        && resource.data.editCount == 0
+        && request.resource.data.editCount == 1
+        && request.time.toMillis() <= get(/databases/$(database)/documents/shiftWeeks/$(resource.data.week)).data.editDue;
+      allow write: if isAdmin();
+    }
+    // ===== 出勤表（ここまで） =====
