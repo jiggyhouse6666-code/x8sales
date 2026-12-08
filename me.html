@@ -723,7 +723,7 @@ const YEAR_SALES = { 'はいる': { asof: '11月は途中（11月18日時点のE
 const DORM = {"いぶ":[[10,40000],[11,40000]],"とうや":[[10,40000],[11,40000]],"ざくろ":[[10,40000],[11,40000]],"ひそか":[[10,40000]],"れお":[[10,40000],[11,40000]],"はるの":[[10,70000]],"みかげ":[[10,50000],[11,50000]],"まお":[[10,40000],[11,40000]],"あおい":[[11,40000]]};  // 寮費（給与シート）10月確定・11月は11/21時点のExcel
 const ADMIN_EMAIL = 'admin@x8sales.app', STAFF_EMAIL = 'staff@x8sales.app';
 const FB_VER = '12.19.0';
-const BUILD = 'sales-99 - 2026-12-08';
+const BUILD = 'sales-100 - 2026-12-08';
 
 const GRP_RANK = { asof: '10月28日営業終了時点', lists: [
   { k:'a', label:'総合', rows: [[1,"結月瑠衣","社長","X8-本店-",17812800],[2,"春葵るか","PD","X8-本店-",3709400],[3,"酸りお","SV","X8-本店-",3557900],[4,"結城春乃","幹部","X8-本店-",3336300],[5,"ひかる","社長","Taurus/Regulus-Lounge-",2742300],[6,"ねむ","支配人","Taurus/Regulus-Lounge-",2363300],[7,"りくと","店長","Attirant",2308000],[8,"白馬 皐矢","統括","X8-本店-",2299500],[9,"千冬","主任","222",2290200],[10,"成宮鳴","Legacy Player","X8-本店-",2074700],[11,"るな","店長","Diamant",1788500],[12,"レオなるド","代表代理","Diamant",1749500],[13,"皇 澪旺","代表代理","Attirant",1634700],[14,"椿 雅","店長","Believe",1630900],[15,"一ノ瀬紅","店長","222",1431000],[16,"にの","PMG","Taurus",1400900],[17,"蒼森璃央","支配人","Believe",1379900],[18,"凪咲なぎさ","支配人","Diamant",1293400],[19,"まさや","副主任","222",1216600],[20,"神宮寺 福","Lead Player","X8-本店-",1133500],[21,"あおい","幹部補佐","X8-本店-",1063800],[22,"イヴ","幹部補佐","X8-本店-",1042300],[23,"黒崎斗夢","副主任","X8-本店-",1021800],[24,"れん","社長","Attirant",1007600],[25,"楓","","X8-本店-",881500],[26,"あおい","店長","Regulus-Lounge-",868300],[27,"暁ときな","幹部補佐","X8-本店-",779600],[28,"美澄奏多","AAD","X8-本店-",757400],[29,"椿 翔大","PADV","222",755900],[30,"叶桜","","Regulus-Lounge-",699700],[31,"神崎零","幹部","X8-本店-",575600],[32,"N","","Believe",562100],[33,"ゆうと","PMG","Attirant",553500],[34,"そら","PMG","Regulus-Lounge-",503000],[35,"あまと","","Diamant",494100],[36,"りゅうが","","Believe",474400],[37,"メロ","副主任","Taurus",470100],[38,"麗夜","","Diamant",464100],[39,"アヤト","","Believe",419500],[40,"佳夜","","Regulus-Lounge-",290100],[41,"しゅん","","222",272000],[42,"ミナミ","","Attirant",255600],[43,"奏","","X8-本店-",213400],[44,"こはく","","Diamant",209100],[45,"カヲ","PMG","Regulus-Lounge-",201000],[46,"はんぞう","","Taurus",191800],[47,"雨宮 楓","","Attirant",188700],[48,"うた","","Taurus",173500],[49,"冬夜","","X8-本店-",168500],[50,"兎","","Attirant",167300],[51,"恋白 凛","","Taurus",163700],[52,"れい","","Taurus",161500],[53,"密","","X8-本店-",151500],[54,"瀬恋","","Diamant",142000],[55,"なつき","","222",138300],[56,"猫宮 はいる","","X8-本店-",128700],[57,"なおと","","Attirant",118100],[58,"鈴屋 什造","","X8-本店-",110400],[59,"桜翔","","Believe",103200],[60,"みさき","","Diamant",100200],[61,"なお","","Regulus-Lounge-",99400],[62,"さの","","222",96200],[63,"海景","","X8-本店-",64200],[64,"せな","","X8-本店-",47600],[65,"ゆうしん","","Attirant",44500],[66,"舞桜","","X8-本店-",43700],[67,"こーき","","X8-本店-",37900],[68,"成瀬 伊織","","Taurus",37500],[69,"大魔王","","X8-本店-",36900],[70,"ラム","","Diamant",36200],[71,"なおき","","222",30700],[72,"やまと","","Believe",22900],[73,"じん","","X8-本店-",20000],[74,"帝神月零織","","X8-本店-",18100],[75,"来夢","","222",13600],[76,"ぽん","","Taurus",12500],[77,"さつき","","Believe",10000],[78,"まなと","","Taurus",10000],[79,"眞月尽柘榴","","X8-本店-",10000],[80,"とむ","","222",6900],[81,"むの","","Taurus",6400],[82,"凰","","222",5800],[83,"りゅう","","X8-本店-",5000],[84,"おとぎ","","X8-本店-",5000]] },
@@ -1836,7 +1836,7 @@ function achCard(e){
       ${a.tbl ? achTable(a.tbl, a.gross, target) : ''}`; }
   return `<div class="card"><h2>🎯 お店の達成率</h2>${body}</div>`;
 }
-function viewPerson(){ return viewPerson0() + shPersonCard(); }
+function viewPerson(){ return xmCard() + viewPerson0() + shPersonCard(); }
 function viewPerson0(){
   const M = S.M; if (!M) return noData();
   if (S.role === 'member' && !S.empId) { const me = M.employees.find(x => hexOf(x.name) === S.hex); if (me) S.empId = me.id; else return '<div class="card"><h2>あなたの実績</h2><div class="dim">この月の名簿にあなたの名前がありません。名前が変わった場合は、管理者に伝えてください。</div></div>'; }
@@ -2409,6 +2409,20 @@ async function shOut(kind, btn){
   btn.disabled = false; btn.textContent = label;
 }
 
+/* ---- 役職・THE MATCH（個人ページ） ---- */
+const XM_ROLE = { 'るい': '社長', 'こうや': '統括', 'るか': 'Playing Director', 'りお': 'SV', 'ふく': 'Lead Player', 'とむ': '副主任', 'ときな': '幹部補佐', 'かえで': '幹部補佐', 'あおい': '幹部補佐', 'かなた': 'AAD', 'めい': 'Legacy Player', 'れい': '幹部', 'ゆう': '幹部補佐', 'いぶ': '幹部補佐', 'はるの': 'VICE PLAYER' };
+const XM_WIN = { '2026-12': { 'れお': ['RISING CLASS', 'レベル3'], 'じん': ['BEGINNING CLASS', 'レベル1'] } };
+function xmCard(){
+  try {
+    let e = null; if (S.role === 'member') e = shMe(); else e = S.M && S.empId && S.M.employees.find(x => x.id === S.empId);
+    if (!e) return '';
+    const role = XM_ROLE[e.name], win = (XM_WIN[S.ym] || {})[e.name]; let h = '';
+    if (win) h += `<div class="card xmgold"><div class="xmcrown">👑</div><div class="xmt">THE MATCH　${Number(S.ym.slice(5))}月</div><div class="xmc">${win[0]}　${win[1]}</div><div class="xm1">1<small>位</small></div><div class="xmn">${esc(e.name)}</div></div>`;
+    if (role) h += `<div class="card"><div class="shdl" style="border:none;padding:0"><span>役職</span><b>${esc(role)}</b></div></div>`;
+    return h;
+  } catch (er) { return ''; }
+}
+
 /* ---- 操作 ---- */
 document.addEventListener('click', async (ev) => {
   const el = ev.target.closest('[data-a^="sh_"]'); if (!el) return;
@@ -2474,7 +2488,13 @@ document.addEventListener('change', (ev) => {
 .shgrid tr.shreg td{background:#17151e}.shgrid tr.shops td{background:#17151e}.shgrid tr.shpart td{background:#1d2030}.shgrid tr.shsep td{background:transparent;color:var(--gold);font-size:11px;text-align:left;padding:8px 4px 2px}.shgrid td.no,.shgrid th.no{color:var(--dim);width:26px;padding:6px 3px}.shgrid tr.shmiss td.c1{color:#ffd6da}.shgrid td{font-weight:700}
 .shbtn button.on.off{background:#2b2d38;color:var(--dim);border-color:#555}.shgrid td.z{color:var(--dim)}
 .shtag{font-style:normal;font-size:10px;margin-left:4px;padding:1px 5px;border-radius:6px;background:#2a2212;color:var(--gold)}.shtag.r{background:#5a1f26;color:#ffd6da}
-.shgrid em{display:block;font-style:normal;font-size:9px}.shgrid em.sc{color:var(--dim)}.shgrid em.se{color:var(--gold)}.shev{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}.shev.now{color:var(--gold)}.shev .dim{font-size:12px;margin-top:2px}.shevn{font-size:12px;color:var(--gold);padding:0 0 6px 46px}
+.shgrid em{display:block;font-style:normal;font-size:9px}.xmgold{text-align:center;border:1px solid #e8c77a;background:linear-gradient(135deg,#241c0e,#4a3a14 50%,#241c0e);box-shadow:0 0 22px rgba(232,199,122,.4),inset 0 0 18px rgba(232,199,122,.15);position:relative;overflow:hidden}
+.xmgold:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,243,196,.25),transparent);animation:xmsh 3.6s ease-in-out infinite}
+@keyframes xmsh{0%{left:-60%}60%,100%{left:130%}}
+.xmcrown{font-size:30px;line-height:1.1}.xmt{letter-spacing:3px;color:var(--gold);font-size:13px;font-weight:700}.xmc{font-size:15px;margin:2px 0 4px;color:#fff}
+.xm1{font-family:'Oswald',sans-serif;font-size:68px;line-height:1;font-weight:700;background:linear-gradient(180deg,#fff3c4,#d9a93a);-webkit-background-clip:text;background-clip:text;color:transparent}.xm1 small{font-size:24px;margin-left:2px}
+.xmn{font-size:18px;color:#fff;font-weight:800;letter-spacing:2px}.xmgold .dim{font-size:12px;margin-top:2px}
+.shgrid em.sc{color:var(--dim)}.shgrid em.se{color:var(--gold)}.shev{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}.shev.now{color:var(--gold)}.shev .dim{font-size:12px;margin-top:2px}.shevn{font-size:12px;color:var(--gold);padding:0 0 6px 46px}
 .shgrid em.ok{color:var(--pos)}.shgrid em.ng{color:var(--neg)}
 `; document.head.appendChild(css); })();
 
