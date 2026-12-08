@@ -723,7 +723,7 @@ const YEAR_SALES = { 'はいる': { asof: '11月は途中（11月18日時点のE
 const DORM = {"いぶ":[[10,40000],[11,40000]],"とうや":[[10,40000],[11,40000]],"ざくろ":[[10,40000],[11,40000]],"ひそか":[[10,40000]],"れお":[[10,40000],[11,40000]],"はるの":[[10,70000]],"みかげ":[[10,50000],[11,50000]],"まお":[[10,40000],[11,40000]],"あおい":[[11,40000]]};  // 寮費（給与シート）10月確定・11月は11/21時点のExcel
 const ADMIN_EMAIL = 'admin@x8sales.app', STAFF_EMAIL = 'staff@x8sales.app';
 const FB_VER = '12.19.0';
-const BUILD = 'sales-96 - 2026-12-08';
+const BUILD = 'sales-97 - 2026-12-08';
 
 const GRP_RANK = { asof: '10月28日営業終了時点', lists: [
   { k:'a', label:'総合', rows: [[1,"結月瑠衣","社長","X8-本店-",17812800],[2,"春葵るか","PD","X8-本店-",3709400],[3,"酸りお","SV","X8-本店-",3557900],[4,"結城春乃","幹部","X8-本店-",3336300],[5,"ひかる","社長","Taurus/Regulus-Lounge-",2742300],[6,"ねむ","支配人","Taurus/Regulus-Lounge-",2363300],[7,"りくと","店長","Attirant",2308000],[8,"白馬 皐矢","統括","X8-本店-",2299500],[9,"千冬","主任","222",2290200],[10,"成宮鳴","Legacy Player","X8-本店-",2074700],[11,"るな","店長","Diamant",1788500],[12,"レオなるド","代表代理","Diamant",1749500],[13,"皇 澪旺","代表代理","Attirant",1634700],[14,"椿 雅","店長","Believe",1630900],[15,"一ノ瀬紅","店長","222",1431000],[16,"にの","PMG","Taurus",1400900],[17,"蒼森璃央","支配人","Believe",1379900],[18,"凪咲なぎさ","支配人","Diamant",1293400],[19,"まさや","副主任","222",1216600],[20,"神宮寺 福","Lead Player","X8-本店-",1133500],[21,"あおい","幹部補佐","X8-本店-",1063800],[22,"イヴ","幹部補佐","X8-本店-",1042300],[23,"黒崎斗夢","副主任","X8-本店-",1021800],[24,"れん","社長","Attirant",1007600],[25,"楓","","X8-本店-",881500],[26,"あおい","店長","Regulus-Lounge-",868300],[27,"暁ときな","幹部補佐","X8-本店-",779600],[28,"美澄奏多","AAD","X8-本店-",757400],[29,"椿 翔大","PADV","222",755900],[30,"叶桜","","Regulus-Lounge-",699700],[31,"神崎零","幹部","X8-本店-",575600],[32,"N","","Believe",562100],[33,"ゆうと","PMG","Attirant",553500],[34,"そら","PMG","Regulus-Lounge-",503000],[35,"あまと","","Diamant",494100],[36,"りゅうが","","Believe",474400],[37,"メロ","副主任","Taurus",470100],[38,"麗夜","","Diamant",464100],[39,"アヤト","","Believe",419500],[40,"佳夜","","Regulus-Lounge-",290100],[41,"しゅん","","222",272000],[42,"ミナミ","","Attirant",255600],[43,"奏","","X8-本店-",213400],[44,"こはく","","Diamant",209100],[45,"カヲ","PMG","Regulus-Lounge-",201000],[46,"はんぞう","","Taurus",191800],[47,"雨宮 楓","","Attirant",188700],[48,"うた","","Taurus",173500],[49,"冬夜","","X8-本店-",168500],[50,"兎","","Attirant",167300],[51,"恋白 凛","","Taurus",163700],[52,"れい","","Taurus",161500],[53,"密","","X8-本店-",151500],[54,"瀬恋","","Diamant",142000],[55,"なつき","","222",138300],[56,"猫宮 はいる","","X8-本店-",128700],[57,"なおと","","Attirant",118100],[58,"鈴屋 什造","","X8-本店-",110400],[59,"桜翔","","Believe",103200],[60,"みさき","","Diamant",100200],[61,"なお","","Regulus-Lounge-",99400],[62,"さの","","222",96200],[63,"海景","","X8-本店-",64200],[64,"せな","","X8-本店-",47600],[65,"ゆうしん","","Attirant",44500],[66,"舞桜","","X8-本店-",43700],[67,"こーき","","X8-本店-",37900],[68,"成瀬 伊織","","Taurus",37500],[69,"大魔王","","X8-本店-",36900],[70,"ラム","","Diamant",36200],[71,"なおき","","222",30700],[72,"やまと","","Believe",22900],[73,"じん","","X8-本店-",20000],[74,"帝神月零織","","X8-本店-",18100],[75,"来夢","","222",13600],[76,"ぽん","","Taurus",12500],[77,"さつき","","Believe",10000],[78,"まなと","","Taurus",10000],[79,"眞月尽柘榴","","X8-本店-",10000],[80,"とむ","","222",6900],[81,"むの","","Taurus",6400],[82,"凰","","222",5800],[83,"りゅう","","X8-本店-",5000],[84,"おとぎ","","X8-本店-",5000]] },
@@ -2154,13 +2154,13 @@ function shGroups(emps){ // emps: [{e,h}]
   return { reg: pick(SH_REG), ops: pick(SH_OPS), part: pick(SH_PART), other: emps.filter(x => !used.has(x.e.name)) };
 }
 const shEndTxt = (e) => e === 'LAST' ? '' : e.replace(/:00$/, '');
-function shCellP(c){ // 紙と同じ書き方：A / B / 21~24 / ~24 / —
+function shCellP(c){ // 紙と同じ書き方。A/Bは開始時間から自動判定（20:00より前=A、20:00以降=B）
   if (!c) return '';
   if (c.t === 'off') return '—';
-  const end = shEndTxt(c.e || 'LAST');
-  if (c.s === '19:00') return 'A' + (end ? ' ~' + end : '');
-  if (c.s === '20:00') return 'B' + (end ? ' ~' + end : '');
-  return (c.s || '').replace(/:00$/, '') + '~' + end;
+  const end = shEndTxt(c.e || 'LAST'), s0 = c.s || '19:00';
+  const code = shMin(s0) < 20 * 60 ? 'A' : 'B';
+  if (s0 === '19:00' || s0 === '20:00') return code + (end ? ' ~' + end : '');
+  return code + ' ' + s0.replace(/:00$/, '') + '~' + end;
 }
 const shMe = () => S.M && S.M.employees.find(x => hexOf(x.name) === S.hex);
 
@@ -2197,17 +2197,17 @@ function shForm(hex, name, isAdminEdit){
   const reg = (S.M && S.M.employees.find(x => hexOf(x.name) === hex) || {}).name;
   const isReg = shIsReg(reg || name);
   const rows = d.map((c, i) => {
-    const dt = shDate(shSt.week, i); const mode = c.t === 'off' ? 'off' : c.s === '19:00' ? 'A' : c.s === '20:00' ? 'B' : 'T';
+    const dt = shDate(shSt.week, i);
     if (isReg && !isAdminEdit) { // レギュラーは基本出勤。休みの日だけ入れる
       return `<div class="shrow"><div class="shd">${SH_DAYS[i]}<small>${shMD(dt)}</small></div>
       <div class="shbtn"><button class="${c.t === 'work' ? 'on' : ''}" data-a="sh_set" data-i="${i}" data-v="A">出勤</button><button class="${c.t === 'off' ? 'on off' : ''}" data-a="sh_set" data-i="${i}" data-v="off">休み</button></div>
       <div class="shtm dim">${c.t === 'off' ? '休み' : (shCellP(c) === 'A' ? '' : esc(shCellP(c)))}</div></div>`;
     }
     return `<div class="shrow"><div class="shd">${SH_DAYS[i]}<small>${shMD(dt)}</small></div>
-      <div class="shbtn"><button class="${mode === 'A' ? 'on' : ''}" data-a="sh_set" data-i="${i}" data-v="A">A</button><button class="${mode === 'B' ? 'on' : ''}" data-a="sh_set" data-i="${i}" data-v="B">B</button><button class="${mode === 'T' ? 'on' : ''}" data-a="sh_set" data-i="${i}" data-v="T">時間</button><button class="${mode === 'off' ? 'on off' : ''}" data-a="sh_set" data-i="${i}" data-v="off">休み</button></div>
-      ${c.t === 'work' ? `<div class="shtm">${mode === 'T' ? `<select data-sh="s" data-i="${i}">${SH_START.map(t => `<option ${t === c.s ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}<span>〜</span><select data-sh="e" data-i="${i}">${SH_END.map(t => `<option ${t === c.e ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : '<div class="shtm dim">休み</div>'}</div>`;
+      <div class="shbtn"><button class="${c.t === 'work' ? 'on' : ''}" data-a="sh_set" data-i="${i}" data-v="W">出勤</button><button class="${c.t === 'off' ? 'on off' : ''}" data-a="sh_set" data-i="${i}" data-v="off">休み</button></div>
+      ${c.t === 'work' ? `<div class="shtm"><select data-sh="s" data-i="${i}">${SH_START.map(t => `<option ${t === c.s ? 'selected' : ''}>${t}</option>`).join('')}</select><span>〜</span><select data-sh="e" data-i="${i}">${SH_END.map(t => `<option ${t === c.e ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : '<div class="shtm dim">休み</div>'}</div>`;
   }).join('');
-  const guide = `<div class="note" style="margin:0 0 6px">${isReg && !isAdminEdit ? '' : 'A = 19:00から　B = 20:00から　'}${isReg && !isAdminEdit ? 'レギュラーは基本出勤です。休みの日だけ「休み」を押してください。' : (isReg ? '' : '出勤する日を選んでください。')}</div>`;
+  const guide = `<div class="note" style="margin:0 0 6px">${isReg && !isAdminEdit ? 'レギュラーは基本出勤です。休みの日だけ「休み」を押してください。' : '出勤する日を選んで、出勤の時間と退勤の時間を入れてください。A / B は運営側で自動で決まります。'}</div>`;
   if (shSt.step === 'confirm') {
     return `<div class="card"><h2>内容の確認</h2>${d.map((c, i) => `<div class="shrow"><div class="shd">${SH_DAYS[i]}<small>${shMD(shDate(shSt.week, i))}</small></div><div class="shtm" style="font-weight:700">${shCell(c)}</div></div>`).join('')}
       ${isAdminEdit ? '<div class="note">管理者の変更は、本人の修正回数に含まれません。</div>' : (doc ? '<div class="note" style="color:var(--neg)">これが本人の修正（1週間に1回まで）になります。この後は変更できません。</div>' : '')}
@@ -2281,7 +2281,7 @@ function viewShiftAdmin(){
     <div class="ps-act" style="margin:0 0 10px"><button class="btn" data-a="sh_pdf" data-k="pdf">📄 PDFで保存</button><button class="btn ghost" data-a="sh_pdf" data-k="print">🖨 印刷する</button></div>
     <div class="seg2"><button class="${!shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="0">全員</button><button class="${shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="1">未提出のみ</button></div>
     <div class="gridwrap"><table class="grid shgrid"><thead>${head}</thead><tbody>${body}</tbody></table></div>
-    <div class="note">A = 19:00から、B = 20:00から、— = 休み。名前をタップすると、その人のシフトを見たり変更したりできます（管理者の変更は本人の修正回数に入りません）。「売上無」などの赤い字は、出勤予定と売上が入力された日が合わない印です（読み込み中の月の分だけ）。</div></div>`;
+    <div class="note">A = 20:00より前に出勤、B = 20:00以降に出勤（時間から自動で判定）、— = 休み。名前をタップすると、その人のシフトを見たり変更したりできます（管理者の変更は本人の修正回数に入りません）。「売上無」などの赤い字は、出勤予定と売上が入力された日が合わない印です（読み込み中の月の分だけ）。</div></div>`;
 }
 function viewShift(){ shEnsure(); return S.role === 'admin' ? viewShiftAdmin() : viewShiftMember(); }
 
@@ -2310,7 +2310,7 @@ function shPrintHtml(){
   return `<div style="width:794px;background:#fff;color:#111;padding:18px 24px;box-sizing:border-box;font-family:'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif">
     <div style="text-align:center;font-size:21px;font-weight:800">出勤予定表　${shWeekLabel(shSt.week)}</div>
     <table style="width:100%;border-collapse:collapse;margin-top:10px"><thead><tr><th style="${th}">No</th><th style="${th}">キャスト</th>${SH_DAYS.map((w, i) => `<th style="${th}">${w}<br><span style="font-weight:400;font-size:10px">${shMD(shDate(shSt.week, i))}</span></th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
-    <div style="margin-top:6px;font-size:10px;color:#555">A = 19:00から　B = 20:00から　— = 休み　~24 = 24時まで</div></div>`;
+    <div style="margin-top:6px;font-size:10px;color:#555">A = 20:00より前に出勤　B = 20:00以降に出勤　— = 休み　~24 = 24時まで</div></div>`;
 }
 if (TEST) window.__shPrintHtml = shPrintHtml;
 async function shOut(kind, btn){
@@ -2346,7 +2346,7 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'sh_start') { shStart(S.hex); render(); }
   else if (a === 'sh_cancel') { shSt.draft = null; render(); }
   else if (a === 'sh_close') { shSt.draft = null; shSt.editHex = null; render(); }
-  else if (a === 'sh_set') { const c = shSt.draft[Number(el.dataset.i)], v = el.dataset.v; if (v === 'off') { c.t = 'off'; } else { c.t = 'work'; if (v === 'A') c.s = '19:00'; else if (v === 'B') c.s = '20:00'; else if (c.s === '19:00' || c.s === '20:00' || !c.s) c.s = '21:00'; if (!c.e) c.e = 'LAST'; } render(); }
+  else if (a === 'sh_set') { const c = shSt.draft[Number(el.dataset.i)], v = el.dataset.v; if (v === 'off') { c.t = 'off'; } else { c.t = 'work'; if (v === 'A') c.s = '19:00'; else if (!c.s) c.s = '20:00'; if (!c.e) c.e = 'LAST'; } render(); }
   else if (a === 'sh_confirm') { const er = shValidate(shSt.draft); shSt.err = er; if (!er) shSt.step = 'confirm'; render(); }
   else if (a === 'sh_back') { shSt.step = 'edit'; render(); }
   else if (a === 'sh_only') { shSt.onlyMiss = el.dataset.v === '1'; render(); }
