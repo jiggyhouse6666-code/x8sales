@@ -830,7 +830,7 @@ const YEAR_SALES = { 'はいる': { asof: '11月は途中（11月18日時点のE
 const DORM = {"いぶ":[[10,40000],[11,40000]],"とうや":[[10,40000],[11,40000]],"ざくろ":[[10,40000],[11,40000]],"ひそか":[[10,40000],[11,40000]],"れお":[[10,40000],[11,40000]],"はるの":[[10,70000]],"みかげ":[[10,50000],[11,50000]],"まお":[[10,40000],[11,40000]],"あおい":[[11,40000]]};  // 寮費（給与シート）10月確定・11月は11/21時点のExcel
 const ADMIN_EMAIL = 'admin@x8sales.app', STAFF_EMAIL = 'staff@x8sales.app';
 const FB_VER = '12.19.0';
-const BUILD = 'sales-125 - 2026-12-08';
+const BUILD = 'sales-126 - 2026-12-10';
 
 const GRP_RANK = { asof: '10月31日営業終了時点', lists: [
   { k:'a', ym:'2026-10', label:'総合', asof:'10月31日営業終了時点', rows: [[1,"結月瑠衣","社長","X8-本店-",17906200],[2,"ひかる","社長","Taurus/X8-Scorpius-",4494900],[3,"結城春乃","VP","X8-本店-",4074200],[4,"春葵るか","PD","X8-本店-",3884900],[5,"ねむ","支配人","Taurus/X8-Scorpius-",3607700],[6,"酸りお","SV","X8-本店-",3557900],[7,"りくと","店長","Attirant",3064500],[8,"白馬 皐矢","統括","X8-本店-",2436300],[9,"千冬","主任","222",2409200],[10,"レオなるド","代表代理","Diamant",2274800],[11,"成宮鳴","Legacy Player","X8-本店-",2273100],[12,"るな","店長","Diamant",2118100],[13,"皇 澪旺","代表代理","Attirant",2082100],[14,"蒼森璃央","支配人","Believe",1948500],[15,"凪咲なぎさ","支配人","Diamant",1946400],[16,"椿 雅","店長","Believe",1812900],[17,"にの","副主任","Taurus",1568200],[18,"一ノ瀬紅","店長","222",1505400],[19,"あおい","店長","X8-Scorpius-",1487200],[20,"れん","社長","Attirant",1440700],[21,"まさや","副主任","222",1427400],[22,"神宮寺 福","Lead Player","X8-本店-",1133500],[23,"あおい","幹部補佐","X8-本店-",1130800],[24,"楓","","X8-本店-",1097300],[25,"黒崎斗夢","副主任","X8-本店-",1066600],[26,"イヴ","幹部補佐","X8-本店-",1052300],[27,"暁ときな","幹部補佐","X8-本店-",845600],[28,"N","","Believe",795400],[29,"美澄奏多","AAD","X8-本店-",784800],[30,"椿 翔大","PADV","222",779800],[31,"叶桜","","X8-Scorpius-",761600],[32,"麗夜","","Diamant",604600],[33,"りゅうが","","Believe",584200],[34,"神崎零","幹部","X8-本店-",580600],[35,"そら","PMG","X8-Scorpius-",563800],[36,"ゆうと","PMG","Attirant",557900],[37,"メロ","副主任","Taurus",534800],[38,"あまと","","Diamant",481900],[39,"アヤト","","Believe",445100],[40,"佳夜","","X8-Scorpius-",340700],[41,"しゅん","","222",276400],[42,"ミナミ","","Attirant",255600],[43,"カヲ","PMG","X8-Scorpius-",253900],[44,"こはく","","Diamant",244200],[45,"雨宮 楓","","Attirant",216600],[46,"奏","","X8-本店-",213400],[47,"はんぞう","","Taurus",209500],[48,"密","","X8-本店-",174400],[49,"うた","","Taurus",173500],[50,"冬夜","","X8-本店-",168500]] },
@@ -2717,7 +2717,7 @@ const shWeekLabel = (ws) => shMD(shDate(ws, 0)) + '(月)〜' + shMD(shDate(ws, 6
 function shDT(ms){ if (!ms) return '未設定'; const d = new Date(ms); return shMD(d) + '(' + '日月火水木金土'[d.getDay()] + ') ' + shPad(d.getHours()) + ':' + shPad(d.getMinutes()); }
 function shLocalVal(ms){ if (!ms) return ''; const d = new Date(ms); return shYmd(d) + 'T' + shPad(d.getHours()) + ':' + shPad(d.getMinutes()); }
 const shMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-const shCell = (c) => !c ? '—' : c.t === 'off' ? '休み' : c.s + '〜' + c.e;
+const shCell = (c) => !c ? '—' : c.t === 'off' ? '休み' : c.t === 'paid' ? '有給' : c.s + '〜' + c.e;
 const shBlank = (reg) => Array.from({ length: 7 }, () => reg ? ({ t: 'work', s: '19:00', e: 'LAST' }) : ({ t: 'off', s: '', e: '' }));
 function shPhase(cfg, now){
   if (!cfg || !cfg.open || !cfg.submitDue || !cfg.editDue) return 'unset';
@@ -2787,19 +2787,21 @@ function shValidate(days){
 const SH_REG = ['るい','めい','とむ','いぶ','れい','ときな','とうや','ざくろ','れお','はいる','かえで','あおい','のあ','じん','ゆう','みつき','らいむ'];
 const SH_OPS = ['るか','こうや','りお','かなた','ふく'];   // 紙のオレンジの帯（ふくまでがレギュラー）
 const SH_PART = ['はるの','みかげ','まお','だいや','にいな','かなで','やまと','こーき','こうき','だいまおう','りゅう','せるる','れん','おとぎ','ふうが','みなと','やみ','せつな'];   // 紙の下の段（バイト）
-const shTracked = (name) => SH_REG.includes(name) || SH_OPS.includes(name) || SH_PART.includes(name);   // ここまでがシフトを取る人。名簿のそれ以外の人は取らない
+const SH_OPS2 = ['しん','りあ','まや','そら','りょーた','ゆきお','ひそか','ゆきを','えぬ','るーかす','まぁきゅん','みや','りょう'];   // 運営（レギュラーと同じ入力：休み・有給だけ）
+const shTracked = (name) => !!name;   // 名簿の全員が出勤表を入力できる（紙にない人は「その他」にバイトと同じ時間入力で入る）   // ここまでがシフトを取る人。名簿のそれ以外の人は取らない
 const shTabOk = () => { const m = S.M && S.M.employees.find(x => hexOf(x.name) === S.hex); return !!(m && shTracked(m.name)); };
-const shIsReg = (name) => SH_REG.includes(name) || SH_OPS.includes(name);
+const shIsReg = (name) => SH_REG.includes(name) || SH_OPS.includes(name) || SH_OPS2.includes(name);
 function shGroups(emps){ // emps: [{e,h}]
   const by = {}; emps.forEach(x => { by[x.e.name] = x; });
   const pick = (names) => names.map(n => by[n]).filter(Boolean);
-  const used = new Set([].concat(SH_REG, SH_OPS, SH_PART));
-  return { reg: pick(SH_REG), ops: pick(SH_OPS), part: pick(SH_PART), other: emps.filter(x => !used.has(x.e.name)) };
+  const used = new Set([].concat(SH_REG, SH_OPS, SH_OPS2, SH_PART));
+  return { reg: pick(SH_REG), ops: pick(SH_OPS.concat(SH_OPS2)), part: pick(SH_PART), other: emps.filter(x => !used.has(x.e.name)) };
 }
 const shEndTxt = (e) => e === 'LAST' ? '' : e.replace(/:00$/, '');
 function shCellP(c){ // 紙と同じ書き方。A/Bは開始時間から自動判定（20:00より前=A、20:00以降=B）
   if (!c) return '';
   if (c.t === 'off') return '—';
+  if (c.t === 'paid') return '有';
   const end = shEndTxt(c.e || 'LAST'), s0 = c.s || '19:00';
   const code = shMin(s0) < 20 * 60 ? 'A' : 'B';
   if (s0 === '19:00' || s0 === '20:00') return code + (end ? ' ~' + end : '');
@@ -2854,12 +2856,12 @@ function shForm(hex, name, isAdminEdit){
     const dt = shDate(shSt.week, i);
     if (isReg && !isAdminEdit) { // レギュラーは基本出勤。休みの日だけ入れる
       return `<div class="shrow"><div class="shd">${SH_DAYS[i]}<small>${shMD(dt)}</small></div>
-      <div class="shbtn"><button class="${c.t === 'work' ? 'on' : ''}" data-a="sh_set" data-i="${i}" data-v="A">出勤</button><button class="${c.t === 'off' ? 'on off' : ''}" data-a="sh_set" data-i="${i}" data-v="off">休み</button></div>
-      <div class="shtm dim">${c.t === 'off' ? '休み' : (shCellP(c) === 'A' ? '' : esc(shCellP(c)))}</div></div>`;
+      <div class="shbtn"><button class="${c.t === 'work' ? 'on' : ''}" data-a="sh_set" data-i="${i}" data-v="A">出勤</button><button class="${c.t === 'off' ? 'on off' : ''}" data-a="sh_set" data-i="${i}" data-v="off">休み</button><button class="${c.t === 'paid' ? 'on paid' : ''}" data-a="sh_set" data-i="${i}" data-v="paid">有給</button></div>
+      <div class="shtm dim">${c.t === 'off' ? '休み' : c.t === 'paid' ? '有給' : (shCellP(c) === 'A' ? '' : esc(shCellP(c)))}</div></div>`;
     }
     return `<div class="shrow"><div class="shd">${SH_DAYS[i]}<small>${shMD(dt)}</small></div>
-      <div class="shbtn"><button class="${c.t === 'work' ? 'on' : ''}" data-a="sh_set" data-i="${i}" data-v="W">出勤</button><button class="${c.t === 'off' ? 'on off' : ''}" data-a="sh_set" data-i="${i}" data-v="off">休み</button></div>
-      ${c.t === 'work' ? `<div class="shtm"><select data-sh="s" data-i="${i}">${SH_START.map(t => `<option ${t === c.s ? 'selected' : ''}>${t}</option>`).join('')}</select><span>〜</span><select data-sh="e" data-i="${i}">${SH_END.map(t => `<option ${t === c.e ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : '<div class="shtm dim">休み</div>'}</div>`;
+      <div class="shbtn"><button class="${c.t === 'work' ? 'on' : ''}" data-a="sh_set" data-i="${i}" data-v="W">出勤</button><button class="${c.t === 'off' ? 'on off' : ''}" data-a="sh_set" data-i="${i}" data-v="off">休み</button><button class="${c.t === 'paid' ? 'on paid' : ''}" data-a="sh_set" data-i="${i}" data-v="paid">有給</button></div>
+      ${c.t === 'work' ? `<div class="shtm"><select data-sh="s" data-i="${i}">${SH_START.map(t => `<option ${t === c.s ? 'selected' : ''}>${t}</option>`).join('')}</select><span>〜</span><select data-sh="e" data-i="${i}">${SH_END.map(t => `<option ${t === c.e ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : '<div class="shtm dim">' + (c.t === 'paid' ? '有給' : '休み') + '</div>'}</div>`;
   };
   const rows = d.map((c, i) => {
     const dt = shDate(shSt.week, i), ev = shEvent(dt);
@@ -2867,7 +2869,7 @@ function shForm(hex, name, isAdminEdit){
     return rowOf(c, i) + (ev ? `<div class="shevn">★ ${esc(ev.t)}${ev.n ? '　' + esc(ev.n) : ''}</div>` : '');
   }).join('');
   const offLine = shOffLine(hex, reg || name, shSt.week, d);
-  const guide = offLine + `<div class="note" style="margin:0 0 6px">${isReg && !isAdminEdit ? 'レギュラーは基本出勤です。休みの日だけ「休み」を押してください。' : '出勤する日を選んで、出勤の時間と退勤の時間を入れてください。A / B は運営側で自動で決まります。'}</div>`;
+  const guide = offLine + `<div class="note" style="margin:0 0 6px">${isReg && !isAdminEdit ? 'レギュラーは基本出勤です。休む日は「休み」、有給の日は「有給」を押してください。（有給は個人休みの回数に入りません）' : '出勤する日を選んで、出勤の時間と退勤の時間を入れてください。休みは「休み」、有給の日は「有給」を押してください。A / B は運営側で自動で決まります。'}</div>`;
   if (shSt.step === 'confirm') {
     return `<div class="card"><h2>内容の確認</h2>${d.map((c, i) => `<div class="shrow"><div class="shd">${SH_DAYS[i]}<small>${shMD(shDate(shSt.week, i))}</small></div><div class="shtm" style="font-weight:700">${shCellD(shSt.week, i, c)}</div></div>`).join('')}
       ${offLine}
@@ -2920,7 +2922,7 @@ function viewShiftAdmin(){
     const head = `<tr><th class="no">No</th><th class="c1">キャスト</th>${SH_DAYS.map((w, i) => `<th>${w}<small>${shMD(shDate(shSt.week, i))}</small>${shHdTag(i)}</th>`).join('')}<th>日数</th><th>個休</th></tr>`;
   const G = shGroups(emps); let no = 0;
   const rowHtml = (x, cls) => { const { e, h } = x; const d = shSt.data[h]; no++; const n = d ? d.days.filter(c => c.t === 'work').length : 0;
-    return `<tr class="${cls}${d ? '' : ' shmiss'}"><td class="no">${no}</td><td class="c1" data-a="sh_emp" data-h="${h}">${esc(e.name)}${d && (d.editCount || 0) >= 1 ? '<i class="shtag">修正</i>' : ''}${d ? '' : '<i class="shtag r">未</i>'}</td>${SH_DAYS.map((w, i) => { const c = d && d.days[i]; const act = shActual(e, i); const cl = shClosed(shDate(shSt.week, i)); const mk = (act === null || cl) ? '' : (c && c.t === 'work' ? (act ? '' : '<em class="ng">売上無</em>') : (act ? '<em class="ng">休予定で売上</em>' : '')); return `<td class="${cl || (c && c.t === 'off') ? 'z' : ''}">${cl ? '店休' : (d ? shCellP(c) : '')}${mk}</td>`; }).join('')}<td>${d ? n : '—'}</td><td>${shIsReg(e.name) && shCal(shCurYM()) ? (() => { const u = shOffUsed(h, shCurYM()).n, al = shCal(shCurYM()).personalOff; return u > al ? `<em class="ng" style="font-size:12px">${u}/${al}</em>` : u + '/' + al; })() : ''}</td></tr>`; };
+    return `<tr class="${cls}${d ? '' : ' shmiss'}"><td class="no">${no}</td><td class="c1" data-a="sh_emp" data-h="${h}">${esc(e.name)}${d && (d.editCount || 0) >= 1 ? '<i class="shtag">修正</i>' : ''}${d ? '' : '<i class="shtag r">未</i>'}</td>${SH_DAYS.map((w, i) => { const c = d && d.days[i]; const act = shActual(e, i); const cl = shClosed(shDate(shSt.week, i)); const mk = (act === null || cl) ? '' : (c && c.t === 'work' ? (act ? '' : '<em class="ng">売上無</em>') : (act ? '<em class="ng">休予定で売上</em>' : '')); return `<td class="${cl || (c && (c.t === 'off' || c.t === 'paid')) ? 'z' : ''}">${cl ? '店休' : (d ? shCellP(c) : '')}${mk}</td>`; }).join('')}<td>${d ? n : '—'}</td><td>${shIsReg(e.name) && shCal(shCurYM()) ? (() => { const u = shOffUsed(h, shCurYM()).n, al = shCal(shCurYM()).personalOff; return u > al ? `<em class="ng" style="font-size:12px">${u}/${al}</em>` : u + '/' + al; })() : ''}</td></tr>`; };
   const only = (a) => shSt.onlyMiss ? a.filter(x => !shSt.data[x.h]) : a;
   const sep = (t) => `<tr class="shsep"><td colspan="11">${t}</td></tr>`;
   const body = only(G.reg).map(x => rowHtml(x, 'shreg')).join('') + (only(G.ops).length ? only(G.ops).map(x => rowHtml(x, 'shops')).join('') : '')
@@ -3026,7 +3028,7 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'sh_start') { shStart(S.hex); render(); }
   else if (a === 'sh_cancel') { shSt.draft = null; render(); }
   else if (a === 'sh_close') { shSt.draft = null; shSt.editHex = null; render(); }
-  else if (a === 'sh_set') { if (shClosed(shDate(shSt.week, Number(el.dataset.i)))) return; const c = shSt.draft[Number(el.dataset.i)], v = el.dataset.v; if (v === 'off') { c.t = 'off'; } else { c.t = 'work'; if (v === 'A') c.s = '19:00'; else if (!c.s) c.s = '20:00'; if (!c.e) c.e = 'LAST'; } render(); }
+  else if (a === 'sh_set') { if (shClosed(shDate(shSt.week, Number(el.dataset.i)))) return; const c = shSt.draft[Number(el.dataset.i)], v = el.dataset.v; if (v === 'off') { c.t = 'off'; } else if (v === 'paid') { c.t = 'paid'; } else { c.t = 'work'; if (v === 'A') c.s = '19:00'; else if (!c.s) c.s = '20:00'; if (!c.e) c.e = 'LAST'; } render(); }
   else if (a === 'sh_confirm') { const er = shValidate(shSt.draft); shSt.err = er; if (!er) shSt.step = 'confirm'; render(); }
   else if (a === 'sh_back') { shSt.step = 'edit'; render(); }
   else if (a === 'sh_only') { shSt.onlyMiss = el.dataset.v === '1'; render(); }
@@ -3080,7 +3082,7 @@ document.addEventListener('change', (ev) => {
 .shcfg{display:grid;gap:8px}.shcfg label{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--dim);gap:10px}.shcfg input{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px;font-size:14px}
 .shgrid td,.shgrid th{white-space:nowrap;font-size:12px;text-align:center;padding:6px 7px}.shgrid td.c1{text-align:left;font-weight:700}.shgrid th small{display:block;font-weight:400;color:var(--dim);font-size:10px}
 .shgrid tr.shreg td{background:#17151e}.shgrid tr.shops td{background:#17151e}.shgrid tr.shpart td{background:#1d2030}.shgrid tr.shsep td{background:transparent;color:var(--gold);font-size:11px;text-align:left;padding:8px 4px 2px}.shgrid td.no,.shgrid th.no{color:var(--dim);width:26px;padding:6px 3px}.shgrid tr.shmiss td.c1{color:#ffd6da}.shgrid td{font-weight:700}
-.shbtn button.on.off{background:#2b2d38;color:var(--dim);border-color:#555}.shgrid td.z{color:var(--dim)}
+.shbtn button.on.paid{background:#222c4a;color:#8aa4ff;border-color:#8aa4ff}.shbtn button.on.off{background:#2b2d38;color:var(--dim);border-color:#555}.shgrid td.z{color:var(--dim)}
 .shtag{font-style:normal;font-size:10px;margin-left:4px;padding:1px 5px;border-radius:6px;background:#2a2212;color:var(--gold)}.shtag.r{background:#5a1f26;color:#ffd6da}
 .shgrid em{display:block;font-style:normal;font-size:9px}.xmgold{text-align:center;border:1px solid #e8c77a;background:linear-gradient(135deg,#241c0e,#4a3a14 50%,#241c0e);box-shadow:0 0 22px rgba(232,199,122,.4),inset 0 0 18px rgba(232,199,122,.15);position:relative;overflow:hidden}
 .xmgold:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,243,196,.25),transparent);animation:xmsh 3.6s ease-in-out infinite}
