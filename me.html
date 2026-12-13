@@ -399,15 +399,18 @@ label.chk input{width:20px; height:20px; margin-top:2px;}
   }
   function payOps(rows, label, name, report) {
     var g = function (r, c) { var rw = rows[r - 1]; return rw ? rw[c] : null; };
+    // ひそかだけ、Excelの左側の表（C〜E列：基本給・賞与・支出合計）を使う。左側が見つからなければ右側（I〜K列）
+    var LC = 8, VC = 10, NC = 9, KY = '給与', left = false;
+    if (name === 'ひそか') { var chkL = function (lab) { for (var q = 1; q <= 80; q++) { var t = g(q, 2); if (typeof t === 'string' && t.replace(/[\s\u3000]/g, '') === lab) return q; } return 0; }; if (chkL('基本給') && chkL('賞与') && chkL('支出合計')) { LC = 2; VC = 4; NC = 3; KY = '基本給'; left = true; } }
     // 表の位置はExcelの版で動く（10月は「支出合計」が20行目、11月は26行目）。I列の見出しを探して位置を決める
-    var findRow = function (lab, from, to) { for (var q = from; q <= to; q++) { var t = g(q, 8); if (typeof t === 'string' && t.replace(/[\s\u3000]/g, '') === lab) return q; } return 0; };
-    var rKyu = findRow('給与', 1, 14) || 8, rBon = findRow('賞与', rKyu + 1, 18) || 9;
+    var findRow = function (lab, from, to) { for (var q = from; q <= to; q++) { var t = g(q, LC); if (typeof t === 'string' && t.replace(/[\s\u3000]/g, '') === lab) return q; } return 0; };
+    var rKyu = findRow(KY, 1, 14) || 8, rBon = findRow('賞与', rKyu + 1, 18) || 9;
     var rExp = findRow('支出合計', rBon + 1, 80) || 20, rEnd = findRow('差引額', rExp + 1, 100) || (rExp + 8);
     var pay = [], ded = [];
-    var kyu = pNum(g(rKyu, 10)); if (kyu) pay.push({ k: '給与', v: pRound(kyu), note: '総売の50%' });
-    for (var r = rBon + 2; r < rExp; r++) { var l = g(r, 8), v = pNum(g(r, 10)); if (typeof l === 'string' && l.trim() && v) pay.push({ k: l.trim(), v: pRound(v) }); }
-    for (var d = rExp + 2; d < rEnd; d++) { var dl = g(d, 8), dv = pNum(g(d, 10)); if (typeof dl === 'string' && dl.trim() && dv) ded.push({ k: dl.trim(), v: -pRound(dv) }); }
-    var gross = kyu + pNum(g(rBon, 10)), dedT = -pNum(g(rExp, 10)), net = pNum(g(6, 9));
+    var kyu = pNum(g(rKyu, VC)); if (kyu) pay.push(left ? { k: '基本給', v: pRound(kyu) } : { k: '給与', v: pRound(kyu), note: '総売の50%' });
+    for (var r = rBon + 2; r < rExp; r++) { var l = g(r, LC), v = pNum(g(r, VC)); if (typeof l === 'string' && l.trim() && v) pay.push({ k: l.trim(), v: pRound(v) }); }
+    for (var d = rExp + 2; d < rEnd; d++) { var dl = g(d, LC), dv = pNum(g(d, VC)); if (typeof dl === 'string' && dl.trim() && dv) ded.push({ k: dl.trim(), v: -pRound(dv) }); }
+    var gross = kyu + pNum(g(rBon, VC)), dedT = -pNum(g(rExp, VC)), net = pNum(g(6, NC));
     var sp = pay.reduce(function (a, x) { return a + x.v; }, 0), sd = ded.reduce(function (a, x) { return a + x.v; }, 0);
     if (Math.abs(sp - gross) > 20) report.warnings.push({ level: 'warn', msg: name + ' さんの給料明細：支給の合計が、シートの合計と合いません（' + sp + ' / ' + pRound(gross) + '）' });
     if (Math.abs(sd - dedT) > 20) report.warnings.push({ level: 'warn', msg: name + ' さんの給料明細：控除の合計が、シートの合計と合いません（' + sd + ' / ' + pRound(dedT) + '）' });
@@ -725,7 +728,7 @@ const YEAR_SALES = { 'はいる': { asof: '11月は途中（11月18日時点のE
 const DORM = {"いぶ":[[10,40000],[11,40000]],"とうや":[[10,40000],[11,40000]],"ざくろ":[[10,40000],[11,40000]],"ひそか":[[10,40000]],"れお":[[10,40000],[11,40000]],"はるの":[[10,70000]],"みかげ":[[10,50000],[11,50000]],"まお":[[10,40000],[11,40000]],"あおい":[[11,40000]]};  // 寮費（給与シート）10月確定・11月は11/21時点のExcel
 const ADMIN_EMAIL = 'admin@x8sales.app', STAFF_EMAIL = 'staff@x8sales.app';
 const FB_VER = '12.19.0';
-const BUILD = 'sales-111 - 2026-12-13';
+const BUILD = 'sales-112 - 2026-12-13';
 
 const GRP_RANK = { asof: '10月28日営業終了時点', lists: [
   { k:'a', label:'総合', rows: [[1,"結月瑠衣","社長","X8-本店-",17812800],[2,"春葵るか","PD","X8-本店-",3709400],[3,"酸りお","SV","X8-本店-",3557900],[4,"結城春乃","幹部","X8-本店-",3336300],[5,"ひかる","社長","Taurus/Regulus-Lounge-",2742300],[6,"ねむ","支配人","Taurus/Regulus-Lounge-",2363300],[7,"りくと","店長","Attirant",2308000],[8,"白馬 皐矢","統括","X8-本店-",2299500],[9,"千冬","主任","222",2290200],[10,"成宮鳴","Legacy Player","X8-本店-",2074700],[11,"るな","店長","Diamant",1788500],[12,"レオなるド","代表代理","Diamant",1749500],[13,"皇 澪旺","代表代理","Attirant",1634700],[14,"椿 雅","店長","Believe",1630900],[15,"一ノ瀬紅","店長","222",1431000],[16,"にの","PMG","Taurus",1400900],[17,"蒼森璃央","支配人","Believe",1379900],[18,"凪咲なぎさ","支配人","Diamant",1293400],[19,"まさや","副主任","222",1216600],[20,"神宮寺 福","Lead Player","X8-本店-",1133500],[21,"あおい","幹部補佐","X8-本店-",1063800],[22,"イヴ","幹部補佐","X8-本店-",1042300],[23,"黒崎斗夢","副主任","X8-本店-",1021800],[24,"れん","社長","Attirant",1007600],[25,"楓","","X8-本店-",881500],[26,"あおい","店長","Regulus-Lounge-",868300],[27,"暁ときな","幹部補佐","X8-本店-",779600],[28,"美澄奏多","AAD","X8-本店-",757400],[29,"椿 翔大","PADV","222",755900],[30,"叶桜","","Regulus-Lounge-",699700],[31,"神崎零","幹部","X8-本店-",575600],[32,"N","","Believe",562100],[33,"ゆうと","PMG","Attirant",553500],[34,"そら","PMG","Regulus-Lounge-",503000],[35,"あまと","","Diamant",494100],[36,"りゅうが","","Believe",474400],[37,"メロ","副主任","Taurus",470100],[38,"麗夜","","Diamant",464100],[39,"アヤト","","Believe",419500],[40,"佳夜","","Regulus-Lounge-",290100],[41,"しゅん","","222",272000],[42,"ミナミ","","Attirant",255600],[43,"奏","","X8-本店-",213400],[44,"こはく","","Diamant",209100],[45,"カヲ","PMG","Regulus-Lounge-",201000],[46,"はんぞう","","Taurus",191800],[47,"雨宮 楓","","Attirant",188700],[48,"うた","","Taurus",173500],[49,"冬夜","","X8-本店-",168500],[50,"兎","","Attirant",167300],[51,"恋白 凛","","Taurus",163700],[52,"れい","","Taurus",161500],[53,"密","","X8-本店-",151500],[54,"瀬恋","","Diamant",142000],[55,"なつき","","222",138300],[56,"猫宮 はいる","","X8-本店-",128700],[57,"なおと","","Attirant",118100],[58,"鈴屋 什造","","X8-本店-",110400],[59,"桜翔","","Believe",103200],[60,"みさき","","Diamant",100200],[61,"なお","","Regulus-Lounge-",99400],[62,"さの","","222",96200],[63,"海景","","X8-本店-",64200],[64,"せな","","X8-本店-",47600],[65,"ゆうしん","","Attirant",44500],[66,"舞桜","","X8-本店-",43700],[67,"こーき","","X8-本店-",37900],[68,"成瀬 伊織","","Taurus",37500],[69,"大魔王","","X8-本店-",36900],[70,"ラム","","Diamant",36200],[71,"なおき","","222",30700],[72,"やまと","","Believe",22900],[73,"じん","","X8-本店-",20000],[74,"帝神月零織","","X8-本店-",18100],[75,"来夢","","222",13600],[76,"ぽん","","Taurus",12500],[77,"さつき","","Believe",10000],[78,"まなと","","Taurus",10000],[79,"眞月尽柘榴","","X8-本店-",10000],[80,"とむ","","222",6900],[81,"むの","","Taurus",6400],[82,"凰","","222",5800],[83,"りゅう","","X8-本店-",5000],[84,"おとぎ","","X8-本店-",5000]] },
