@@ -2398,7 +2398,7 @@ function viewShiftMember(){
 /* ---- 運営側 ---- */
 function shActual(e, i){ // 売上の入力があった日か（その月のデータが読み込まれているときだけ）
   const d = shDate(shSt.week, i); const ym = d.getFullYear() + '-' + shPad(d.getMonth() + 1);
-  if (!S.M || S.ym !== ym || d > new Date()) return null;
+  if (!S.M || S.ym !== ym || d.getTime() + 36 * 3600e3 > Date.now()) return null;
   const r = S.M.days[shPad(d.getDate())] && S.M.days[shPad(d.getDate())].rows[e.id];
   return !!(r && r.some(v => v));
 }
