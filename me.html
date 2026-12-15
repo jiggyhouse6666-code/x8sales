@@ -2257,14 +2257,14 @@ const SH_REG = ['るい','めい','とむ','いぶ','れい','ときな','とう
 const SH_OPS = ['るか','こうや','りお','かなた','ふく'];   // 紙のオレンジの帯（ふくまでがレギュラー）
 const SH_PART = ['はるの','みかげ','まお','だいや','にいな','かなで','やまと','こーき','こうき','だいまおう','りゅう','せるる','れん','おとぎ','ふうが','みなと','やみ','せつな','ぜろ'];   // 紙の下の段（バイト）
 const SH_OPS2 = ['しん','りあ','まや','そら','りょーた','ゆきお','ひそか','ゆきを','えぬ','るーかす','まぁきゅん','みや','りょう'];   // 運営（レギュラーと同じ入力：休み・有給だけ）
-const shTracked = (name) => !!name;   // 名簿の全員が出勤表を入力できる（紙にない人は「その他」にバイトと同じ時間入力で入る）   // ここまでがシフトを取る人。名簿のそれ以外の人は取らない
+const shTracked = (name) => !!name && !SH_OPS2.includes(name);   // しん以下の運営者は、出勤表に出さない
 const shTabOk = () => { const m = S.M && S.M.employees.find(x => hexOf(x.name) === S.hex); return !!(m && shTracked(m.name)); };
 const shIsReg = (name) => SH_REG.includes(name) || SH_OPS.includes(name) || SH_OPS2.includes(name);
 function shGroups(emps){ // emps: [{e,h}]
   const by = {}; emps.forEach(x => { by[x.e.name] = x; });
   const pick = (names) => names.map(n => by[n]).filter(Boolean);
   const used = new Set([].concat(SH_REG, SH_OPS, SH_OPS2, SH_PART));
-  return { reg: pick(SH_REG), ops: pick(SH_OPS.concat(SH_OPS2)), part: pick(SH_PART), other: emps.filter(x => !used.has(x.e.name)) };
+  return { reg: pick(SH_REG), ops: pick(SH_OPS), part: pick(SH_PART), other: emps.filter(x => !used.has(x.e.name)) };
 }
 const shEndTxt = (e) => e === 'LAST' ? '' : e.replace(/:00$/, '');
 function shCellP(c, reg){ // 紙と同じ書き方。A/Bは開始時間から自動判定（20:00より前=A、20:00以降=B）
