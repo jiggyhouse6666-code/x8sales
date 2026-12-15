@@ -2318,6 +2318,8 @@ function shEnsureMon(){
 }
 const shDocOf = (hex) => S.role === 'admin' ? shSt.data[hex] : (hex === S.hex ? shSt.mine : null);
 
+const shVDoc = (name) => { if (!shIsReg(name)) return null; const days = shBlank(true); days.forEach((c, i) => { if (shClosed(shDate(shSt.week, i))) { c.t = 'off'; c.s = ''; c.e = ''; } }); return { days, editCount: 0, virtual: true }; };
+const shDataOf = (x) => shSt.data[x.h] || shVDoc(x.e.name);
 const shAllowed = (hex) => !!(shSt.cfg && shSt.cfg.allow && shSt.cfg.allow[hex]);   // 締切後でも、運営が許可した人だけ本人が入力できる
 function shWeekNav(){
   if (!(S.role === 'admin' && !ME_MODE)) return '';   // 個人側には期間の切り替え・期間表示を出さない
@@ -2379,16 +2381,20 @@ function viewShiftMember(){
   if (!shTracked(me.name)) return '<div class="card"><div class="note">あなたは出勤表の提出対象ではありません。</div></div>';
   const doc = shSt.mine, c = shSt.cfg, now = Date.now(), ph = shPhase(c, now);
   const al = shAllowed(S.hex);
+  const vdoc = (!doc && !shSt.draft) ? shVDoc(me.name) : null;   // レギュラーは何も出していなければ全部Aで出した扱い
   const canCreate = !doc && (ph === 'open' || al);
   const anyOpen = (shSt.periods || []).some(q => shPhase(q, now) === 'open');
-  if (!anyOpen && !shSt.draft && !doc && !al) return `<div class="card"><h2>シフト</h2><div class="note">いまはシフトの受付をしていません。受付が始まると、ここから入力できます。期限を過ぎて入力できなかったときは、担当者（しん）に連絡してください。</div></div>`;
-  const canEdit = !!doc && (al || (c && now <= c.editDue && ph !== 'before' && ph !== 'unset'));   // 締切までは何回でも修正できる
+  if (!anyOpen && !shSt.draft && !doc && !al && !vdoc) return `<div class="card"><h2>シフト</h2><div class="note">いまはシフトの受付をしていません。受付が始まると、ここから入力できます。期限を過ぎて入力できなかったときは、担当者（しん）に連絡してください。</div></div>`;
+  const canEdit = (!!doc || !!vdoc) && (al || (c && now <= c.editDue && ph !== 'before' && ph !== 'unset'));   // 締切までは何回でも修正できる
   let body = '';
   if (shSt.draft) body = shForm(S.hex, me.name, false);
   else if (doc) {
     body = `<div class="card"><h2>提出済みの出勤予定</h2>${doc.days.map((x, i) => `<div class="shrow"><div class="shd">${shDL(i)}<small>${shMD(shDate(shSt.week, i))}</small></div><div class="shtm" style="font-weight:700">${shCellD(shSt.week, i, x)}</div></div>`).join('')}
       ${al ? '<div class="note" style="color:var(--gold)">運営の許可が出ています。もう一度修正できます。</div>' : ''}<div class="note">提出: ${shDT(doc.submittedAt)}${doc.editedAt ? '　修正: ' + shDT(doc.editedAt) : ''}　／　締切までは何回でも修正できます</div>
       ${canEdit ? '<button class="btn" data-a="sh_start" style="margin-top:8px">修正する</button>' : `<div class="note" style="color:var(--neg)">期限を過ぎたため変更できません。変更が必要なときは、担当者（しん）に連絡してください。</div>`}</div>`;
+  } else if (vdoc) {
+    body = `<div class="card"><h2>出勤予定（まだ何も出していないので、全部Aで出した扱いです）</h2>${vdoc.days.map((x, i) => `<div class="shrow"><div class="shd">${shDL(i)}<small>${shMD(shDate(shSt.week, i))}</small></div><div class="shtm" style="font-weight:700">${shClosed(shDate(shSt.week, i)) ? '店休' : shCellD(shSt.week, i, x)}</div></div>`).join('')}
+      ${canEdit ? '<div class="note">休みの日があるときは、締切までに「休みを入れる」から入れてください。</div><button class="btn" data-a="sh_start" style="margin-top:8px">休みを入れる</button>' : `<div class="note" style="color:var(--neg)">期限を過ぎたため変更できません。変更が必要なときは、担当者（しん）に連絡してください。</div>`}</div>`;
   } else {
     body = `<div class="card"><h2>まだ提出していません</h2>${canCreate ? '<button class="btn" data-a="sh_start">この週のシフトを提出する</button>' : `<div class="note">${SH_PHASE_TXT[ph]}</div>`}</div>`;
   }
@@ -2405,13 +2411,13 @@ function shActual(e, i){ // 売上の入力があった日か（その月のデ�
 function viewShiftAdmin(){
   if (!S.M) return '<div class="loading">読み込み中…</div>';
   const emps = S.M.employees.filter(e => shTracked(e.name)).map(e => ({ e, h: hexOf(e.name) }));
-  const subm = emps.filter(x => shSt.data[x.h]), miss = emps.filter(x => !shSt.data[x.h]), edited = subm.filter(x => (shSt.data[x.h].editCount || 0) >= 1);
+  const subm = emps.filter(x => shDataOf(x)), miss = emps.filter(x => !shDataOf(x)), edited = subm.filter(x => (shDataOf(x).editCount || 0) >= 1);
   const cd = shSt.cfgDraft || { open: shLocalVal(shSt.cfg && shSt.cfg.open), submitDue: shLocalVal(shSt.cfg && shSt.cfg.submitDue), editDue: shLocalVal(shSt.cfg && shSt.cfg.editDue) };
     const head = `<tr><th class="no">No</th><th class="c1">キャスト</th>${shDaysArr().map((w, i) => `<th>${w}<small>${shMD(shDate(shSt.week, i))}</small>${shHdTag(i)}</th>`).join('')}<th>日数</th></tr>`;
   const G = shGroups(emps); let no = 0;
-  const rowHtml = (x, cls) => { const { e, h } = x; const d = shSt.data[h]; no++; const n = d ? d.days.filter(c => c.t === 'work').length : 0;
-    return `<tr class="${cls}${d ? '' : ' shmiss'}"><td class="no">${no}</td><td class="c1" data-a="sh_emp" data-h="${h}">${esc(e.name)}${d && (d.editCount || 0) >= 1 ? '<i class="shtag">修正</i>' : ''}${d ? '' : '<i class="shtag r">未</i>'}</td>${shDaysArr().map((w, i) => { const c = d && d.days[i]; const act = shActual(e, i); const cl = shClosed(shDate(shSt.week, i)); const mk = (act === null || cl) ? '' : (c && c.t === 'work' ? (act ? '' : '<em class="ng">売上無</em>') : (act ? '<em class="ng">休予定で売上</em>' : '')); return `<td class="${cl || (c && (c.t === 'off' || c.t === 'paid')) ? 'z' : ''}">${cl ? '店休' : (d ? shCellP(c, shIsReg(e.name)) : '')}${mk}</td>`; }).join('')}<td>${d ? n : '—'}</td></tr>`; };
-  const only = (a) => shSt.onlyMiss ? a.filter(x => !shSt.data[x.h]) : a;
+  const rowHtml = (x, cls) => { const { e, h } = x; const d = shDataOf(x); no++; const n = d ? d.days.filter(c => c.t === 'work').length : 0;
+    return `<tr class="${cls}${d ? '' : ' shmiss'}"><td class="no">${no}</td><td class="c1" data-a="sh_emp" data-h="${h}">${esc(e.name)}${d && (d.editCount || 0) >= 1 ? '<i class="shtag">修正</i>' : ''}${d ? (d.virtual ? '<i class="shtag">自動A</i>' : '') : '<i class="shtag r">未</i>'}</td>${shDaysArr().map((w, i) => { const c = d && d.days[i]; const act = shActual(e, i); const cl = shClosed(shDate(shSt.week, i)); const mk = (act === null || cl) ? '' : (c && c.t === 'work' ? (act ? '' : '<em class="ng">売上無</em>') : (act ? '<em class="ng">休予定で売上</em>' : '')); return `<td class="${cl || (c && (c.t === 'off' || c.t === 'paid')) ? 'z' : ''}">${cl ? '店休' : (d ? shCellP(c, shIsReg(e.name)) : '')}${mk}</td>`; }).join('')}<td>${d ? n : '—'}</td></tr>`; };
+  const only = (a) => shSt.onlyMiss ? a.filter(x => !shDataOf(x)) : a;
   const sep = (t) => `<tr class="shsep"><td colspan="${shLen() + 3}">${t}</td></tr>`;
   const body = only(G.reg).map(x => rowHtml(x, 'shreg')).join('') + (only(G.ops).length ? only(G.ops).map(x => rowHtml(x, 'shops')).join('') : '')
     + (only(G.part).length ? sep('バイト') + only(G.part).map(x => rowHtml(x, 'shpart')).join('') : '')
@@ -2458,7 +2464,7 @@ function shPersonCard(){
 function shPrintHtml(){
   const emps = S.M.employees.filter(e => shTracked(e.name)).map(e => ({ e, h: hexOf(e.name) })), G = shGroups(emps); let no = 0;
   const bd = 'border:1px solid #222;', cell = bd + 'padding:0 3px;height:21px;text-align:center;font-size:12px;font-weight:700;white-space:nowrap';
-  const row = (x, bg) => { no++; const d = shSt.data[x.h]; return `<tr style="background:${bg}"><td style="${cell}width:26px">${no}</td><td style="${cell}text-align:left;padding-left:8px;width:90px">${esc(x.e.name)}</td>${shDaysArr().map((w, i) => `<td style="${cell}">${shClosed(shDate(shSt.week, i)) ? '店休' : (d ? esc(shCellP(d.days[i], shIsReg(x.e.name))) : '')}</td>`).join('')}</tr>`; };
+  const row = (x, bg) => { no++; const d = shDataOf(x); return `<tr style="background:${bg}"><td style="${cell}width:26px">${no}</td><td style="${cell}text-align:left;padding-left:8px;width:90px">${esc(x.e.name)}</td>${shDaysArr().map((w, i) => `<td style="${cell}">${shClosed(shDate(shSt.week, i)) ? '店休' : (d ? esc(shCellP(d.days[i], shIsReg(x.e.name))) : '')}</td>`).join('')}</tr>`; };
   const sep = (t) => `<tr><td colspan="${shLen() + 2}" style="padding:6px 2px 2px;font-size:11px;font-weight:700;color:#555">${t}</td></tr>`;
   const body = G.reg.map(x => row(x, '#fff')).join('') + G.ops.map(x => row(x, '#fff')).join('')
     + (G.part.length ? sep('バイト') + G.part.map(x => row(x, '#e3e6ee')).join('') : '') + (G.other.length ? sep('その他') + G.other.map(x => row(x, '#e3e6ee')).join('') : '');
@@ -2559,7 +2565,7 @@ document.addEventListener('click', async (ev) => {
       else {
         const c = shSt.cfg, now = Date.now(), ph = shPhase(c, now);
         const alw = shAllowed(hex);
-        if (!doc && ph !== 'open' && !alw) throw new Error('提出期限を過ぎています');
+        if (!doc && ph !== 'open' && !(ph === 'edit' && shIsReg(emp.name)) && !alw) throw new Error('提出期限を過ぎています');
                 if (doc && now > c.editDue && !alw) throw new Error('修正期限を過ぎています');
         await backend.saveMyShift(shSt.week, hex, emp.name, emp.id, shSt.draft, doc);
       }
