@@ -2267,12 +2267,12 @@ function shGroups(emps){ // emps: [{e,h}]
   return { reg: pick(SH_REG), ops: pick(SH_OPS.concat(SH_OPS2)), part: pick(SH_PART), other: emps.filter(x => !used.has(x.e.name)) };
 }
 const shEndTxt = (e) => e === 'LAST' ? '' : e.replace(/:00$/, '');
-function shCellP(c){ // 紙と同じ書き方。A/Bは開始時間から自動判定（20:00より前=A、20:00以降=B）
+function shCellP(c, reg){ // 紙と同じ書き方。A/Bは開始時間から自動判定（20:00より前=A、20:00以降=B）
   if (!c) return '';
   if (c.t === 'off') return '—';
   if (c.t === 'paid') return '有';
   const end = shEndTxt(c.e || 'LAST'), s0 = c.s || '19:00';
-  const code = shMin(s0) < 20 * 60 ? 'A' : 'B';
+  const code = (reg || shMin(s0) < 20 * 60) ? 'A' : 'B'; // レギュラーは全員A
   if (s0 === '19:00' || s0 === '20:00') return code + (end ? ' ~' + end : '');
   return code + ' ' + s0.replace(/:00$/, '') + '~' + end;
 }
@@ -2369,7 +2369,7 @@ function shHistory(doc){
   if (!h.length) return '';
   return `<div class="card"><h2>修正履歴</h2>${h.slice().reverse().map(x => `<div class="shh"><b>${shDT(x.at)}</b>　${esc(x.by)}が変更<div class="dim">変更前: ${(x.days || []).map((c, i) => shDL(i) + ' ' + shCell(c)).join(' / ')}</div></div>`).join('')}</div>`;
 }
-function shStart(hex){ const doc = shDocOf(hex); const e = S.M && S.M.employees.find(x => hexOf(x.name) === hex); shSt.draft = doc && doc.days ? JSON.parse(JSON.stringify(doc.days)) : shBlank(e && shIsReg(e.name)); shSt.draft.forEach((c, i) => { if (shClosed(shDate(shSt.week, i))) { c.t = 'off'; c.s = ''; c.e = ''; } }); shSt.step = 'edit'; shSt.err = ''; }
+function shStart(hex){ const doc = shDocOf(hex); const e = S.M && S.M.employees.find(x => hexOf(x.name) === hex); shSt.draft = doc && doc.days ? JSON.parse(JSON.stringify(doc.days)) : shBlank(e && shIsReg(e.name)); shSt.draft.forEach((c, i) => { if (shClosed(shDate(shSt.week, i))) { c.t = 'off'; c.s = ''; c.e = ''; } }); if (e && shIsReg(e.name)) shSt.draft.forEach(c => { if (c.t === 'work') { c.s = '19:00'; if (!c.e) c.e = 'LAST'; } }); shSt.step = 'edit'; shSt.err = ''; }
 
 /* ---- 従業員側 ---- */
 function viewShiftMember(){
@@ -2410,7 +2410,7 @@ function viewShiftAdmin(){
     const head = `<tr><th class="no">No</th><th class="c1">キャスト</th>${shDaysArr().map((w, i) => `<th>${w}<small>${shMD(shDate(shSt.week, i))}</small>${shHdTag(i)}</th>`).join('')}<th>日数</th></tr>`;
   const G = shGroups(emps); let no = 0;
   const rowHtml = (x, cls) => { const { e, h } = x; const d = shSt.data[h]; no++; const n = d ? d.days.filter(c => c.t === 'work').length : 0;
-    return `<tr class="${cls}${d ? '' : ' shmiss'}"><td class="no">${no}</td><td class="c1" data-a="sh_emp" data-h="${h}">${esc(e.name)}${d && (d.editCount || 0) >= 1 ? '<i class="shtag">修正</i>' : ''}${d ? '' : '<i class="shtag r">未</i>'}</td>${shDaysArr().map((w, i) => { const c = d && d.days[i]; const act = shActual(e, i); const cl = shClosed(shDate(shSt.week, i)); const mk = (act === null || cl) ? '' : (c && c.t === 'work' ? (act ? '' : '<em class="ng">売上無</em>') : (act ? '<em class="ng">休予定で売上</em>' : '')); return `<td class="${cl || (c && (c.t === 'off' || c.t === 'paid')) ? 'z' : ''}">${cl ? '店休' : (d ? shCellP(c) : '')}${mk}</td>`; }).join('')}<td>${d ? n : '—'}</td></tr>`; };
+    return `<tr class="${cls}${d ? '' : ' shmiss'}"><td class="no">${no}</td><td class="c1" data-a="sh_emp" data-h="${h}">${esc(e.name)}${d && (d.editCount || 0) >= 1 ? '<i class="shtag">修正</i>' : ''}${d ? '' : '<i class="shtag r">未</i>'}</td>${shDaysArr().map((w, i) => { const c = d && d.days[i]; const act = shActual(e, i); const cl = shClosed(shDate(shSt.week, i)); const mk = (act === null || cl) ? '' : (c && c.t === 'work' ? (act ? '' : '<em class="ng">売上無</em>') : (act ? '<em class="ng">休予定で売上</em>' : '')); return `<td class="${cl || (c && (c.t === 'off' || c.t === 'paid')) ? 'z' : ''}">${cl ? '店休' : (d ? shCellP(c, shIsReg(e.name)) : '')}${mk}</td>`; }).join('')}<td>${d ? n : '—'}</td></tr>`; };
   const only = (a) => shSt.onlyMiss ? a.filter(x => !shSt.data[x.h]) : a;
   const sep = (t) => `<tr class="shsep"><td colspan="${shLen() + 3}">${t}</td></tr>`;
   const body = only(G.reg).map(x => rowHtml(x, 'shreg')).join('') + (only(G.ops).length ? only(G.ops).map(x => rowHtml(x, 'shops')).join('') : '')
@@ -2458,7 +2458,7 @@ function shPersonCard(){
 function shPrintHtml(){
   const emps = S.M.employees.filter(e => shTracked(e.name)).map(e => ({ e, h: hexOf(e.name) })), G = shGroups(emps); let no = 0;
   const bd = 'border:1px solid #222;', cell = bd + 'padding:0 3px;height:21px;text-align:center;font-size:12px;font-weight:700;white-space:nowrap';
-  const row = (x, bg) => { no++; const d = shSt.data[x.h]; return `<tr style="background:${bg}"><td style="${cell}width:26px">${no}</td><td style="${cell}text-align:left;padding-left:8px;width:90px">${esc(x.e.name)}</td>${shDaysArr().map((w, i) => `<td style="${cell}">${shClosed(shDate(shSt.week, i)) ? '店休' : (d ? esc(shCellP(d.days[i])) : '')}</td>`).join('')}</tr>`; };
+  const row = (x, bg) => { no++; const d = shSt.data[x.h]; return `<tr style="background:${bg}"><td style="${cell}width:26px">${no}</td><td style="${cell}text-align:left;padding-left:8px;width:90px">${esc(x.e.name)}</td>${shDaysArr().map((w, i) => `<td style="${cell}">${shClosed(shDate(shSt.week, i)) ? '店休' : (d ? esc(shCellP(d.days[i], shIsReg(x.e.name))) : '')}</td>`).join('')}</tr>`; };
   const sep = (t) => `<tr><td colspan="${shLen() + 2}" style="padding:6px 2px 2px;font-size:11px;font-weight:700;color:#555">${t}</td></tr>`;
   const body = G.reg.map(x => row(x, '#fff')).join('') + G.ops.map(x => row(x, '#fff')).join('')
     + (G.part.length ? sep('バイト') + G.part.map(x => row(x, '#e3e6ee')).join('') : '') + (G.other.length ? sep('その他') + G.other.map(x => row(x, '#e3e6ee')).join('') : '');
@@ -2527,7 +2527,7 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'sh_start') { shStart(S.hex); render(); }
   else if (a === 'sh_cancel') { shSt.draft = null; render(); }
   else if (a === 'sh_close') { shSt.draft = null; shSt.editHex = null; render(); }
-  else if (a === 'sh_set') { if (shClosed(shDate(shSt.week, Number(el.dataset.i)))) return; const c = shSt.draft[Number(el.dataset.i)], v = el.dataset.v; if (v === 'tog') { if (c.t === 'off' || c.t === 'paid') { c.t = 'work'; c.s = '19:00'; c.e = 'LAST'; } else { c.t = 'off'; c.s = ''; c.e = ''; } render(); return; } if (v === 'off') { c.t = 'off'; } else if (v === 'paid') { c.t = 'paid'; } else { c.t = 'work'; if (v === 'A') c.s = '19:00'; else if (!c.s) c.s = '20:00'; if (!c.e) c.e = 'LAST'; } render(); }
+  else if (a === 'sh_set') { if (shClosed(shDate(shSt.week, Number(el.dataset.i)))) return; const c = shSt.draft[Number(el.dataset.i)], v = el.dataset.v; const offMsg = () => { if (S.role !== 'admin') setTimeout(() => alert('【休みの人へ】\n\n休みは、当日の19時までに打つこと。\nしんにLINEもすること。\n\n（打ってないと休みとして認められません）'), 50); }; if (v === 'tog') { if (c.t === 'off' || c.t === 'paid') { c.t = 'work'; c.s = '19:00'; c.e = 'LAST'; } else { c.t = 'off'; c.s = ''; c.e = ''; render(); offMsg(); return; } render(); return; } if (v === 'off') { c.t = 'off'; offMsg(); } else if (v === 'paid') { c.t = 'paid'; } else { c.t = 'work'; if (v === 'A') c.s = '19:00'; else if (!c.s) c.s = '20:00'; if (!c.e) c.e = 'LAST'; } render(); }
   else if (a === 'sh_confirm') { const er = shValidate(shSt.draft); shSt.err = er; if (!er) shSt.step = 'confirm'; render(); }
   else if (a === 'sh_back') { shSt.step = 'edit'; render(); }
   else if (a === 'sh_only') { shSt.onlyMiss = el.dataset.v === '1'; render(); }
