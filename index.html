@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261216021717">
+<meta name="app-ver" content="20261216021820">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -2981,8 +2981,16 @@ function shMergePlan(ws, len, curData, others){
   }
   return plan;
 }
+async function shPurge(){   // 出勤表に出さない人（運営者・せつな）の保存済みシフトを、全期間ぶん自動で消す（対象の人の分だけ）
+  try {
+    const hexes = SH_EXCL.map(n => hexOf(n)); let n = 0;
+    for (const p of (shSt.periods || [])) { const m = await backend.getShiftsOf(p.ws); for (const h of hexes) { if (m[h]) { await backend.deleteShiftDoc(p.ws, h); n++; } } }
+    if (n) toast(n + '件の運営者分のシフトを消しました');
+  } catch (e) {}
+}
 function viewShiftAdmin(){
   if (!S.M) return '<div class="loading">読み込み中…</div>';
+  if (!shSt.purged && S.role === 'admin' && !ME_MODE && shSt.periods && shSt.periods.length) { shSt.purged = true; shPurge(); }
   const emps = S.M.employees.filter(e => shTracked(e.name)).map(e => ({ e, h: hexOf(e.name) }));
   const subm = emps.filter(x => shDataOf(x)), miss = emps.filter(x => !shDataOf(x)), edited = subm.filter(x => (shDataOf(x).editCount || 0) >= 1);
   const cd = shSt.cfgDraft || { open: shLocalVal(shSt.cfg && shSt.cfg.open), submitDue: shLocalVal(shSt.cfg && shSt.cfg.submitDue), editDue: shLocalVal(shSt.cfg && shSt.cfg.editDue) };
@@ -3020,7 +3028,6 @@ function viewShiftAdmin(){
   <div class="card" style="padding-left:12px;padding-right:12px"><h2>週間シフト　${shWeekLabel(shSt.week)}</h2>
     <div class="ps-act" style="margin:0 0 10px"><button class="btn" data-a="sh_pdf" data-k="pdf">📄 PDFで保存</button><button class="btn ghost" data-a="sh_pdf" data-k="print">🖨 印刷する</button></div>
     ${miss.some(x => shIsReg(x.e.name)) || emps.some(x => shIsReg(x.e.name) && !shSt.data[x.h]) ? '<div style="margin:0 0 10px"><button class="btn small" data-a="sh_regA">何も出していないレギュラーを、全部Aで本当に提出済みにする</button><div class="note" style="margin-top:4px">これを押すと、本人が休みを入れられるようになります（押すまでは表示だけ）</div></div>' : ''}
-    <div style="margin:0 0 10px"><button class="btn ghost small" data-a="sh_purge">しん以下の運営者とせつなのシフトを、完全に消す</button></div>
     ${shSt.periods.length > 1 ? '<div style="margin:0 0 10px"><button class="btn ghost small" data-a="sh_copy">前の期間に入っているシフトを、この期間に全員分移す</button></div>' : ''}
     <div class="seg2"><button class="${!shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="0">全員</button><button class="${shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="1">未提出のみ</button></div>
     <div class="gridwrap"><table class="grid shgrid"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${head}</tfoot></table></div>
@@ -3155,19 +3162,6 @@ document.addEventListener('click', async (ev) => {
     if (!o.open || !o.submitDue || !o.editDue) { toast('3つとも入れてください'); return; }
     if (!(o.open < o.submitDue && o.submitDue <= o.editDue)) { toast('開始 < 提出期限 ≦ 修正期限 にしてください'); return; }
     try { await backend.setShiftWeek(shSt.week, o); shSt.cfgDraft = null; toast('期限を保存しました'); } catch (e) { toast('保存できませんでした'); }
-  }
-  else if (a === 'sh_purge') {
-    if (shSt.busy) return;
-    try {
-      const hexes = SH_EXCL.map(n => hexOf(n)), found = [];
-      for (const p of (shSt.periods || [])) { const m = await backend.getShiftsOf(p.ws); hexes.forEach((h, i) => { if (m[h]) found.push({ ws: p.ws, h, name: SH_EXCL[i] }); }); }
-      if (!found.length) { toast('消すシフトはありませんでした'); return; }
-      if (!confirm('しん以下の運営者とせつなのシフトを、完全に消します（元に戻せません）。\n' + found.map(f => f.name + ' ' + shWeekLabel(f.ws)).join('\n') + '\n\nよろしいですか？')) return;
-      shSt.busy = true; render();
-      for (const f of found) await backend.deleteShiftDoc(f.ws, f.h);
-      toast(found.length + '件を消しました');
-    } catch (e) { toast('消せませんでした'); }
-    shSt.busy = false; render();
   }
   else if (a === 'sh_regA') {
     if (shSt.busy) return;
