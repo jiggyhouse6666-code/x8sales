@@ -2984,7 +2984,7 @@ function viewShiftAdmin(){
     <div class="ps-act" style="margin:0 0 10px"><button class="btn" data-a="sh_pdf" data-k="pdf">📄 PDFで保存</button><button class="btn ghost" data-a="sh_pdf" data-k="print">🖨 印刷する</button></div>
     ${shSt.periods.length > 1 ? '<div style="margin:0 0 10px"><button class="btn ghost small" data-a="sh_copy">前の期間に出していた人を、この期間に移す(未提出の人だけ)</button></div>' : ''}
     <div class="seg2"><button class="${!shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="0">全員</button><button class="${shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="1">未提出のみ</button></div>
-    <div class="gridwrap"><table class="grid shgrid"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+    <div class="gridwrap"><table class="grid shgrid"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${head}</tfoot></table></div>
     <div class="note" style="text-align:center;font-weight:700;color:var(--gold)">${shWeekLabel(shSt.week)}</div><div class="note">A = 20:00より前に出勤、B = 20:00以降に出勤（時間から自動で判定）、— = 休み。名前をタップすると、その人のシフトを見たり変更したりできます（管理者の変更は本人の修正回数に入りません）。「売上無」などの赤い字は、出勤予定と売上が入力された日が合わない印です（読み込み中の月の分だけ）。</div></div>`;
 }
 function viewShift(){ shEnsurePer(); shEnsure(); shEnsureMon(); return S.role === 'admin' ? viewShiftAdmin() : viewShiftMember(); }
