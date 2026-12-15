@@ -11,8 +11,9 @@
         && request.resource.data.owner == localPart()
         && id == request.resource.data.week + '_' + localPart()
         && request.resource.data.editCount == 0
-        && request.time.toMillis() >= get(/databases/$(database)/documents/shiftWeeks/$(request.resource.data.week)).data.open
-        && request.time.toMillis() <= get(/databases/$(database)/documents/shiftWeeks/$(request.resource.data.week)).data.submitDue;
+        && ((request.time.toMillis() >= get(/databases/$(database)/documents/shiftWeeks/$(request.resource.data.week)).data.open
+             && request.time.toMillis() <= get(/databases/$(database)/documents/shiftWeeks/$(request.resource.data.week)).data.submitDue)
+            || get(/databases/$(database)/documents/shiftWeeks/$(request.resource.data.week)).data.get('allow', {}).get(localPart(), false) == true);
       // 本人の修正：1回だけ・修正期限内だけ
       allow update: if isMember()
         && resource.data.owner == localPart()
@@ -20,6 +21,11 @@
         && resource.data.editCount == 0
         && request.resource.data.editCount == 1
         && request.time.toMillis() <= get(/databases/$(database)/documents/shiftWeeks/$(resource.data.week)).data.editDue;
+      // 運営が「許可」した人だけ、締切後・修正済みでも本人が書き換えられる
+      allow update: if isMember()
+        && resource.data.owner == localPart()
+        && request.resource.data.owner == localPart()
+        && get(/databases/$(database)/documents/shiftWeeks/$(resource.data.week)).data.get('allow', {}).get(localPart(), false) == true;
       allow write: if isAdmin();
     }
     // ===== 出勤表（ここまで） =====
