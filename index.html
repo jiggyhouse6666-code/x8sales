@@ -3012,6 +3012,7 @@ function viewShiftAdmin(){
   ${editor}
   <div class="card" style="padding-left:12px;padding-right:12px"><h2>週間シフト　${shWeekLabel(shSt.week)}</h2>
     <div class="ps-act" style="margin:0 0 10px"><button class="btn" data-a="sh_pdf" data-k="pdf">📄 PDFで保存</button><button class="btn ghost" data-a="sh_pdf" data-k="print">🖨 印刷する</button></div>
+    ${miss.some(x => shIsReg(x.e.name)) || emps.some(x => shIsReg(x.e.name) && !shSt.data[x.h]) ? '<div style="margin:0 0 10px"><button class="btn small" data-a="sh_regA">何も出していないレギュラーを、全部Aで本当に提出済みにする</button><div class="note" style="margin-top:4px">これを押すと、本人が休みを入れられるようになります（押すまでは表示だけ）</div></div>' : ''}
     ${shSt.periods.length > 1 ? '<div style="margin:0 0 10px"><button class="btn ghost small" data-a="sh_copy">前の期間に入っているシフトを、この期間に全員分移す</button></div>' : ''}
     <div class="seg2"><button class="${!shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="0">全員</button><button class="${shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="1">未提出のみ</button></div>
     <div class="gridwrap"><table class="grid shgrid"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${head}</tfoot></table></div>
@@ -3146,6 +3147,19 @@ document.addEventListener('click', async (ev) => {
     if (!o.open || !o.submitDue || !o.editDue) { toast('3つとも入れてください'); return; }
     if (!(o.open < o.submitDue && o.submitDue <= o.editDue)) { toast('開始 < 提出期限 ≦ 修正期限 にしてください'); return; }
     try { await backend.setShiftWeek(shSt.week, o); shSt.cfgDraft = null; toast('期限を保存しました'); } catch (e) { toast('保存できませんでした'); }
+  }
+  else if (a === 'sh_regA') {
+    if (shSt.busy) return;
+    try {
+      const fresh = await backend.getShiftsOf(shSt.week);   // いま本当に入っているものを取り直して、あるものには触らない
+      const list = S.M.employees.filter(e => shTracked(e.name) && shIsReg(e.name) && !fresh[hexOf(e.name)]);
+      if (!list.length) { toast('対象の人はいませんでした'); return; }
+      if (!confirm(list.length + '人を、全部Aで提出済みにします。\n' + list.map(e => e.name).join('、') + '\n\n本人は、修正期限まで休みを入れられます。よろしいですか？')) return;
+      shSt.busy = true; render();
+      for (const e of list) { const v = shVDoc(e.name); await backend.adminSaveShift(shSt.week, hexOf(e.name), e.name, e.id, v.days, null); }
+      toast(list.length + '人を提出済みにしました');
+    } catch (e) { toast('保存できませんでした'); }
+    shSt.busy = false; render();
   }
   else if (a === 'sh_copy') {
     if (shSt.busy) return;
