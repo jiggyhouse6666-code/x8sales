@@ -979,6 +979,7 @@ async function makeFirebaseBackend(){
     subShiftWeek(ws, cb, err){ return F.onSnapshot(F.doc(db, 'shiftWeeks', ws), (s) => cb(s.exists() ? s.data() : null), err || (() => {})); },
     subShifts(ws, cb, err){ return F.onSnapshot(F.query(F.collection(db, 'shifts'), F.where('week', '==', ws)), (s) => { const m = {}; s.forEach(d => { const x = d.data(); m[x.owner] = x; }); cb(m); }, err || (() => {})); },
     subMyShift(ws, hex, cb, err){ return F.onSnapshot(F.doc(db, 'shifts', ws + '_' + hex), (s) => cb(s.exists() ? s.data() : null), err || (() => {})); },
+    async getShiftsOf(ws){ const s = await F.getDocs(F.query(F.collection(db, 'shifts'), F.where('week', '==', ws))); const m = {}; s.forEach(d => { const x = d.data(); m[x.owner] = x; }); return m; },
     async setShiftWeek(ws, o){ await F.setDoc(F.doc(db, 'shiftWeeks', ws), Object.assign({ week: ws, updatedAt: F.serverTimestamp() }, o), { merge: true }); },
     async saveMyShift(ws, hex, name, empId, days, old){
       const ref = F.doc(db, 'shifts', ws + '_' + hex), now = Date.now();
@@ -1093,6 +1094,7 @@ function makeTestBackend(){
     subShifts(ws, cb){ const T = TEST; T.shD = T.shD || {}; (T.shDL = T.shDL || []).push([ws, cb]); setTimeout(() => cb(shTestMap(ws)), 0); return () => {}; },
     subMyShift(ws, hex, cb){ const T = TEST; T.shD = T.shD || {}; (T.shML = T.shML || []).push([ws, hex, cb]); setTimeout(() => cb(T.shD[ws + '_' + hex] || null), 0); return () => {}; },
     async setShiftWeek(ws, o){ const T = TEST; T.shW = T.shW || {}; T.shW[ws] = Object.assign({ week: ws }, T.shW[ws] || {}, o); (T.shWL || []).forEach(([w, cb]) => w === ws && cb(T.shW[ws])); if (T.shPF) T.shPF(); },
+    async getShiftsOf(ws){ return shTestMap(ws); },
     async saveMyShift(ws, hex, name, empId, days, old){ shTestSave(ws, hex, name, empId, days, old, '本人'); },
     async adminSaveShift(ws, hex, name, empId, days, old){ shTestSave(ws, hex, name, empId, days, old, '管理者'); }
   };
@@ -2980,6 +2982,7 @@ function viewShiftAdmin(){
   ${editor}
   <div class="card" style="padding-left:12px;padding-right:12px"><h2>週間シフト　${shWeekLabel(shSt.week)}</h2>
     <div class="ps-act" style="margin:0 0 10px"><button class="btn" data-a="sh_pdf" data-k="pdf">📄 PDFで保存</button><button class="btn ghost" data-a="sh_pdf" data-k="print">🖨 印刷する</button></div>
+    ${shSt.periods.length > 1 ? '<div style="margin:0 0 10px"><button class="btn ghost small" data-a="sh_copy">前の期間に出していた人を、この期間に移す(未提出の人だけ)</button></div>' : ''}
     <div class="seg2"><button class="${!shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="0">全員</button><button class="${shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="1">未提出のみ</button></div>
     <div class="gridwrap"><table class="grid shgrid"><thead>${head}</thead><tbody>${body}</tbody></table></div>
     <div class="note" style="text-align:center;font-weight:700;color:var(--gold)">${shWeekLabel(shSt.week)}</div><div class="note">A = 20:00より前に出勤、B = 20:00以降に出勤（時間から自動で判定）、— = 休み。名前をタップすると、その人のシフトを見たり変更したりできます（管理者の変更は本人の修正回数に入りません）。「売上無」などの赤い字は、出勤予定と売上が入力された日が合わない印です（読み込み中の月の分だけ）。</div></div>`;
@@ -3113,6 +3116,29 @@ document.addEventListener('click', async (ev) => {
     if (!o.open || !o.submitDue || !o.editDue) { toast('3つとも入れてください'); return; }
     if (!(o.open < o.submitDue && o.submitDue <= o.editDue)) { toast('開始 < 提出期限 ≦ 修正期限 にしてください'); return; }
     try { await backend.setShiftWeek(shSt.week, o); shSt.cfgDraft = null; toast('期限を保存しました'); } catch (e) { toast('保存できませんでした'); }
+  }
+  else if (a === 'sh_copy') {
+    if (shSt.busy) return;
+    try {
+      const len = shLen(), t0 = shParse(shSt.week).getTime(), DAYMS = 864e5; const found = [];
+      for (const p of shSt.periods) {
+        if (p.ws === shSt.week) continue;
+        const m = await backend.getShiftsOf(p.ws), p0 = shParse(p.ws).getTime();
+        for (const h of Object.keys(m)) {
+          const od = m[h]; if (shSt.data[h]) continue; if (found.some(f => f.h === h)) continue;
+          const days = []; let hit = 0, miss = 0;
+          for (let i = 0; i < len; i++) { const j = Math.round((t0 + i * DAYMS - p0) / DAYMS); const c = (j >= 0 && j < (od.days || []).length) ? od.days[j] : null; if (c) { days.push(c); hit++; } else { days.push({ t: 'off' }); miss++; } }
+          if (hit) found.push({ h, od, days, miss });
+        }
+      }
+      if (!found.length) { toast('移せる人はいませんでした'); return; }
+      const names = found.map(f => f.od.name + (f.miss ? '(' + f.miss + '日分は休み扱い)' : '')).join('、');
+      if (!confirm(found.length + '人を、この期間に移します。\n' + names + '\n\nよろしいですか？')) return;
+      shSt.busy = true; render();
+      for (const f of found) { const emp = S.M.employees.find(x => hexOf(x.name) === f.h); await backend.adminSaveShift(shSt.week, f.h, f.od.name, (emp && emp.id) || f.od.empId, f.days, null); }
+      toast(found.length + '人を移しました');
+    } catch (e) { toast('移せませんでした'); }
+    shSt.busy = false; render();
   }
   else if (a === 'sh_submit') {
     if (shSt.busy) return; shSt.busy = true; render();
