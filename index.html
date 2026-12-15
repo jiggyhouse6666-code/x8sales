@@ -835,7 +835,7 @@ const YEAR_SALES = { 'はいる': { asof: '11月は途中（11月18日時点のE
 const DORM = {"いぶ":[[10,40000],[11,40000]],"とうや":[[10,40000],[11,40000]],"ざくろ":[[10,40000],[11,40000]],"ひそか":[[10,40000],[11,40000]],"れお":[[10,40000],[11,40000]],"はるの":[[10,70000]],"みかげ":[[10,50000],[11,50000]],"まお":[[10,40000],[11,40000]],"あおい":[[11,40000]]};  // 寮費（給与シート）10月確定・11月は11/21時点のExcel
 const ADMIN_EMAIL = 'admin@x8sales.app', STAFF_EMAIL = 'staff@x8sales.app';
 const FB_VER = '12.19.0';
-const BUILD = 'sales-140 - 2026-12-15';
+const BUILD = 'sales-141 - 2026-12-15';
 
 const GRP_RANK = { asof: '10月31日営業終了時点', lists: [
   { k:'a', ym:'2026-10', label:'総合', asof:'10月31日営業終了時点', rows: [[1,"結月瑠衣","社長","X8-本店-",17906200],[2,"ひかる","社長","Taurus/X8-Scorpius-",4494900],[3,"結城春乃","VP","X8-本店-",4074200],[4,"春葵るか","PD","X8-本店-",3884900],[5,"ねむ","支配人","Taurus/X8-Scorpius-",3607700],[6,"酸りお","SV","X8-本店-",3557900],[7,"りくと","店長","Attirant",3064500],[8,"白馬 皐矢","統括","X8-本店-",2436300],[9,"千冬","主任","222",2409200],[10,"レオなるド","代表代理","Diamant",2274800],[11,"成宮鳴","Legacy Player","X8-本店-",2273100],[12,"るな","店長","Diamant",2118100],[13,"皇 澪旺","代表代理","Attirant",2082100],[14,"蒼森璃央","支配人","Believe",1948500],[15,"凪咲なぎさ","支配人","Diamant",1946400],[16,"椿 雅","店長","Believe",1812900],[17,"にの","副主任","Taurus",1568200],[18,"一ノ瀬紅","店長","222",1505400],[19,"あおい","店長","X8-Scorpius-",1487200],[20,"れん","社長","Attirant",1440700],[21,"まさや","副主任","222",1427400],[22,"神宮寺 福","Lead Player","X8-本店-",1133500],[23,"あおい","幹部補佐","X8-本店-",1130800],[24,"楓","","X8-本店-",1097300],[25,"黒崎斗夢","副主任","X8-本店-",1066600],[26,"イヴ","幹部補佐","X8-本店-",1052300],[27,"暁ときな","幹部補佐","X8-本店-",845600],[28,"N","","Believe",795400],[29,"美澄奏多","AAD","X8-本店-",784800],[30,"椿 翔大","PADV","222",779800],[31,"叶桜","","X8-Scorpius-",761600],[32,"麗夜","","Diamant",604600],[33,"りゅうが","","Believe",584200],[34,"神崎零","幹部","X8-本店-",580600],[35,"そら","PMG","X8-Scorpius-",563800],[36,"ゆうと","PMG","Attirant",557900],[37,"メロ","副主任","Taurus",534800],[38,"あまと","","Diamant",481900],[39,"アヤト","","Believe",445100],[40,"佳夜","","X8-Scorpius-",340700],[41,"しゅん","","222",276400],[42,"ミナミ","","Attirant",255600],[43,"カヲ","PMG","X8-Scorpius-",253900],[44,"こはく","","Diamant",244200],[45,"雨宮 楓","","Attirant",216600],[46,"奏","","X8-本店-",213400],[47,"はんぞう","","Taurus",209500],[48,"密","","X8-本店-",174400],[49,"うた","","Taurus",173500],[50,"冬夜","","X8-本店-",168500]] },
@@ -983,7 +983,7 @@ async function makeFirebaseBackend(){
     async saveMyShift(ws, hex, name, empId, days, old){
       const ref = F.doc(db, 'shifts', ws + '_' + hex), now = Date.now();
       if (!old) await F.setDoc(ref, { week: ws, owner: hex, name, empId, days, editCount: 0, submittedAt: now, history: [] });
-      else await F.updateDoc(ref, { days, editCount: 1, editedAt: now, history: (old.history || []).concat([{ at: now, by: '本人', days: old.days }]) });
+      else await F.updateDoc(ref, { days, editCount: (old.editCount || 0) + 1, editedAt: now, history: (old.history || []).concat([{ at: now, by: '本人', days: old.days }]) });
     },
     async adminSaveShift(ws, hex, name, empId, days, old){
       const ref = F.doc(db, 'shifts', ws + '_' + hex), now = Date.now();
@@ -2733,7 +2733,7 @@ function shPhase(cfg, now){
   if (now <= cfg.editDue) return 'edit';
   return 'closed';
 }
-const SH_PHASE_TXT = { unset: '期限がまだ設定されていません', before: '提出の受付前です', open: '提出を受付中です', edit: '提出期限を過ぎました（修正のみ可能）', closed: '期限を過ぎたため、本人は変更できません' };
+const SH_PHASE_TXT = { unset: '期限がまだ設定されていません', before: '提出の受付前です', open: '提出を受付中です', edit: '提出期限を過ぎました（修正のみ可能）', closed: '期限を過ぎました。変更が必要なときは、担当者（しん）に連絡してください' };
 
 /* ---- 営業カレンダー（店休日・イベント・個人休みの上限）。保存がなければ、ここの初期値を使う ---- */
 const SH_CAL0 = { '2026-12': { kind: 'cal', ym: '2026-12', personalOff: 3, closed: [1, 8, 15, 22], events: [
@@ -2921,14 +2921,14 @@ function viewShiftMember(){
   const al = shAllowed(S.hex);
   const canCreate = !doc && (ph === 'open' || al);
   const anyOpen = (shSt.periods || []).some(q => shPhase(q, now) === 'open');
-  if (!anyOpen && !shSt.draft && !doc && !al) return `<div class="card"><h2>シフト</h2><div class="note">いまはシフトの受付をしていません。運営が受付を始めると、ここから入力できます。</div></div>`;
-  const canEdit = !!doc && (al || ((doc.editCount || 0) < 1 && c && now <= c.editDue && ph !== 'before' && ph !== 'unset'));
+  if (!anyOpen && !shSt.draft && !doc && !al) return `<div class="card"><h2>シフト</h2><div class="note">いまはシフトの受付をしていません。受付が始まると、ここから入力できます。期限を過ぎて入力できなかったときは、担当者（しん）に連絡してください。</div></div>`;
+  const canEdit = !!doc && (al || (c && now <= c.editDue && ph !== 'before' && ph !== 'unset'));   // 締切までは何回でも修正できる
   let body = '';
   if (shSt.draft) body = shForm(S.hex, me.name, false);
   else if (doc) {
     body = `<div class="card"><h2>提出済みの出勤予定</h2>${doc.days.map((x, i) => `<div class="shrow"><div class="shd">${shDL(i)}<small>${shMD(shDate(shSt.week, i))}</small></div><div class="shtm" style="font-weight:700">${shCellD(shSt.week, i, x)}</div></div>`).join('')}
-      ${al ? '<div class="note" style="color:var(--gold)">運営の許可が出ています。もう一度修正できます。</div>' : ''}<div class="note">提出: ${shDT(doc.submittedAt)}${doc.editedAt ? '　修正: ' + shDT(doc.editedAt) : ''}　／　修正は1週間に1回まで（${(doc.editCount || 0) >= 1 ? '修正済み' : '残り1回'}）</div>
-      ${canEdit ? '<button class="btn" data-a="sh_start" style="margin-top:8px">修正する（1回のみ）</button>' : `<div class="note" style="color:var(--neg)">${(doc.editCount || 0) >= 1 ? '修正済みのため、これ以上は変更できません。' : '期限を過ぎたため変更できません。'}変更が必要なときは運営に連絡してください。</div>`}</div>`;
+      ${al ? '<div class="note" style="color:var(--gold)">運営の許可が出ています。もう一度修正できます。</div>' : ''}<div class="note">提出: ${shDT(doc.submittedAt)}${doc.editedAt ? '　修正: ' + shDT(doc.editedAt) : ''}　／　締切までは何回でも修正できます</div>
+      ${canEdit ? '<button class="btn" data-a="sh_start" style="margin-top:8px">修正する</button>' : `<div class="note" style="color:var(--neg)">期限を過ぎたため変更できません。変更が必要なときは、担当者（しん）に連絡してください。</div>`}</div>`;
   } else {
     body = `<div class="card"><h2>まだ提出していません</h2>${canCreate ? '<button class="btn" data-a="sh_start">この週のシフトを提出する</button>' : `<div class="note">${SH_PHASE_TXT[ph]}</div>`}</div>`;
   }
@@ -3122,8 +3122,7 @@ document.addEventListener('click', async (ev) => {
         const c = shSt.cfg, now = Date.now(), ph = shPhase(c, now);
         const alw = shAllowed(hex);
         if (!doc && ph !== 'open' && !alw) throw new Error('提出期限を過ぎています');
-        if (doc && (doc.editCount || 0) >= 1 && !alw) throw new Error('修正は1週間に1回までです');
-        if (doc && now > c.editDue && !alw) throw new Error('修正期限を過ぎています');
+                if (doc && now > c.editDue && !alw) throw new Error('修正期限を過ぎています');
         await backend.saveMyShift(shSt.week, hex, emp.name, emp.id, shSt.draft, doc);
       }
       shSt.draft = null; shSt.editHex = null; shSt.step = 'edit'; toast(isAdm ? '保存しました' : '提出しました');

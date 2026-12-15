@@ -26,6 +26,8 @@
         && resource.data.owner == localPart()
         && request.resource.data.owner == localPart()
         && get(/databases/$(database)/documents/shiftWeeks/$(resource.data.week)).data.get('allow', {}).get(localPart(), false) == true;
+      // 締切まで（修正期限内）は、本人は何回でも書き換えられる
+      allow update: if isMember() && resource.data.owner == localPart() && request.resource.data.owner == localPart() && request.time.toMillis() <= get(/databases/$(database)/documents/shiftWeeks/$(resource.data.week)).data.editDue;
       allow write: if isAdmin();
     }
     // ===== 出勤表（ここまで） =====
