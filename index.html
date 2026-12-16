@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261216213000">
+<meta name="app-ver" content="20261217021500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -2834,6 +2834,25 @@ const SH_PART = ['はるの','みかげ','まお','だいや','にいな','か�
 const SH_OPS2 = ['しん','まや','そら','りょーた','ゆきお','ひそか','ゆきを','えぬ','るーかす','まぁきゅん','みや','りょう'];   // 運営（レギュラーと同じ入力：休み・有給だけ）
 const SH_EXCL = SH_OPS2.concat(['せつな', 'ゆうま']);   // 出勤表に出さない人（しん以下の運営者＋せつな）
 const shTracked = (name) => !!name && !SH_EXCL.includes(name);   // しん以下の運営者は、出勤表に出さない
+/* みんなのシフトが見える人（見るだけ。直したり消したりはできない） */
+const SH_VIEWERS = ['りあ','ひなた'];
+const shIsViewer = () => { if (S.role !== 'member') return false; const m = S.M && S.M.employees.find(x => hexOf(x.name) === S.hex); return !!(m && SH_VIEWERS.includes(m.name)); };
+function shViewerTable(){
+  if (!S.M) return '';
+  const emps = S.M.employees.filter(e => shTracked(e.name)).map(e => ({ e, h: hexOf(e.name) })), G = shGroups(emps); let no = 0;
+  const nav = `<div class="monthbar" style="padding:0 0 10px"><button data-a="sh_wk" data-d="-1">◀</button><div class="m" style="font-size:15px;min-width:170px">${shWeekLabel(shSt.week)}</div><button data-a="sh_wk" data-d="1">▶</button></div>`;
+  const head = `<tr><th class="no">No</th><th class="c1">キャスト</th>${shDaysArr().map((w, i) => `<th>${w}<small>${shMD(shDate(shSt.week, i))}</small>${shHdTag(i)}</th>`).join('')}<th>日数</th></tr>`;
+  const rowHtml = (x, cls) => { const { e } = x; const d = shDataOf(x); no++; const n = d ? d.days.filter(c => c.t === 'work').length : 0;
+    return `<tr class="${cls}${d ? '' : ' shmiss'}"><td class="no">${no}</td><td class="c1">${esc(e.name)}${d ? (d.virtual ? '<i class="shtag">自動A</i>' : '') : '<i class="shtag r">未</i>'}</td>${shDaysArr().map((w, i) => { const c = d && d.days[i]; const cl = shClosed(shDate(shSt.week, i)); return `<td class="${cl || (c && (c.t === 'off' || c.t === 'paid')) ? 'z' : ''}">${cl ? '店休' : (d ? shCellP(c, shIsReg(e.name)) : '')}</td>`; }).join('')}<td>${d ? n : '—'}</td></tr>`; };
+  const sep = (t) => `<tr class="shsep"><td colspan="${shLen() + 3}">${t}</td></tr>`;
+  const body = G.reg.map(x => rowHtml(x, 'shreg')).join('') + G.ops.map(x => rowHtml(x, 'shops')).join('')
+    + (G.part.length ? sep('バイト') + G.part.map(x => rowHtml(x, 'shpart')).join('') : '')
+    + (G.other.length ? sep('その他') + G.other.map(x => rowHtml(x, 'shpart')).join('') : '');
+  return `<div class="card" style="padding-left:12px;padding-right:12px"><h2>みんなのシフト　${shWeekLabel(shSt.week)}</h2>${nav}
+    ${shSt.viewErr ? '<div class="note" style="color:var(--neg)">まだ見られません。しんに伝えてください。</div>' : ''}
+    <div class="gridwrap"><table class="grid shgrid"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+    <div class="note">A = 20:00より前に出勤、B = 20:00以降に出勤、— = 休み。見るだけです（直せるのは管理者だけ）。</div></div>`;
+}
 const shTabOk = () => { const m = S.M && S.M.employees.find(x => hexOf(x.name) === S.hex); return !!(m && shTracked(m.name)); };
 const shIsReg = (name) => SH_REG.includes(name) || SH_OPS.includes(name) || SH_OPS2.includes(name);
 function shGroups(emps){ // emps: [{e,h}]
@@ -2858,7 +2877,7 @@ const shSt = { week: shYmd(shMonday(new Date())), periods: [], perKey: null, per
 
 function shEnsure(){
   if (!S.role || (S.role !== 'admin' && S.role !== 'member')) return;
-  const key = S.role + '|' + shSt.week + '|' + (S.hex || '');
+  const key = S.role + '|' + shSt.week + '|' + (S.hex || '') + '|' + (shIsViewer() ? 'v' : '');
   if (shSt.subKey === key) return;
   shSt.unsub.forEach(f => { try { f(); } catch (e) {} }); shSt.unsub = [];
   shSt.subKey = key; shSt.cfg = null; shSt.data = {}; shSt.mine = null; shSt.draft = null; shSt.step = 'edit'; shSt.editHex = null; shSt.cfgDraft = null; shSt.err = '';
@@ -2866,6 +2885,7 @@ function shEnsure(){
   shSt.unsub.push(backend.subShiftWeek(ws, (c) => { if (shSt.subKey === key) { shSt.cfg = c; render(); } }, () => {}));
   if (S.role === 'admin') shSt.unsub.push(backend.subShifts(ws, (m) => { if (shSt.subKey === key) { shSt.data = m; render(); } }, () => {}));
   else if (S.hex) shSt.unsub.push(backend.subMyShift(ws, S.hex, (d) => { if (shSt.subKey === key) { shSt.mine = d; render(); } }, () => {}));
+  if (S.role === 'member' && shIsViewer()) shSt.unsub.push(backend.subShifts(ws, (m) => { if (shSt.subKey === key) { shSt.data = m; shSt.viewErr = ''; render(); } }, () => { if (shSt.subKey === key) { shSt.viewErr = '1'; render(); } }));
 }
 function shHome(){ // 開いたときに出す期間：受付中の期間 > 今日をふくむ期間 > 今週
   const now = Date.now(), today = shYmd(new Date()), ps = shSt.periods || [];
@@ -3065,7 +3085,7 @@ function viewShiftAdmin(){
     <button class="btn ghost small" data-a="sh_quick" style="margin-top:10px">いますぐ受付開始の日時を入れる</button> <button class="btn small" data-a="sh_cfgsave" style="margin-top:10px">期限を保存</button><div class="note">${SH_PHASE_TXT[shPhase(shSt.cfg, Date.now())]}。期限を過ぎると、本人側は自動で編集できなくなります。</div></div>
   ` : ''}`;
 }
-function viewShift(){ shEnsurePer(); shEnsure(); shEnsureMon(); return S.role === 'admin' ? viewShiftAdmin() : viewShiftMember(); }
+function viewShift(){ shEnsurePer(); shEnsure(); shEnsureMon(); return S.role === 'admin' ? viewShiftAdmin() : viewShiftMember() + (shIsViewer() ? shViewerTable() : ''); }
 
 /* 個人ページに、その人の今週のシフトを出す */
 function shPersonCard(){

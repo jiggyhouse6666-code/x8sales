@@ -5,7 +5,8 @@
     }
     match /shifts/{id} {
       // 管理者は全員分。本人は自分の分だけ（書類IDの終わりが自分のID）
-      allow read: if isAdmin() || (isMember() && id.matches('^[0-9-]+_' + localPart() + '$'));
+      // りあ・ひなたは、みんなのシフトを見るだけ（読むだけ。書けるのは管理者だけ）
+      allow read: if isAdmin() || (isMember() && (localPart() == 'u308a3042' || localPart() == 'u3072306a305f')) || (isMember() && id.matches('^[0-9-]+_' + localPart() + '$'));
       // 本人の初回提出：自分の分・修正0回・提出期間内だけ
       allow create: if isMember()
         && request.resource.data.owner == localPart()
