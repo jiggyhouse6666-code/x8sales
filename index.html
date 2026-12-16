@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261216190000">
+<meta name="app-ver" content="20261216210500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -3034,21 +3034,11 @@ function viewShiftAdmin(){
     if (x) { const d = shSt.data[x.h]; editor = `<div id="sheditor">${shForm(x.h, x.e.name, true)}<div class="card">${d ? `<div class="note">提出: ${shDT(d.submittedAt)}　修正: ${(d.editCount || 0) >= 1 ? shDT(d.editedAt) : 'なし'}</div>` : '<div class="note">まだ提出されていません（管理者が代わりに入力できます）</div>'}<button class="btn ghost small" data-a="person" data-id="${esc(x.e.id)}">${esc(x.e.name)}の個人売上を見る</button>
       <div style="margin-top:10px">${shAllowed(x.h) ? `<div class="note" style="color:var(--gold);margin:0 0 6px">🟢 ${esc(x.e.name)}は、締切後も自分で入力できます</div><button class="btn ghost small" data-a="sh_allow" data-h="${x.h}" data-v="0">許可を取り消す</button>` : `<button class="btn small" data-a="sh_allow" data-h="${x.h}" data-v="1">${esc(x.e.name)}が自分で入力できるように許可する</button>`}</div></div>${shHistory(d)}</div>`; }
   }
+  const cfgOpen = shSt.cfgOpen || !(shSt.periods && shSt.periods.length);
   return `${shWeekNav()}
-  <div class="card"><h2>シフトの期間を決める</h2><div class="note" style="margin:0 0 8px">例：12/9〜12/14のように、好きな期間でシフトを取れます（最長14日）。作ったあと、下の「受付開始」を押すと、みんなが打てるようになります。</div>
-    <div class="shcfg"><label>開始日<input type="date" data-sh="pstart" value="${(shSt.perDraft || {}).s || ''}"></label><label>終了日<input type="date" data-sh="pend" value="${(shSt.perDraft || {}).e || ''}"></label></div>
-    <button class="btn" data-a="sh_mkper" style="margin-top:10px">この期間を作る</button></div>
-  <div class="card"><h2>この期間の受付（${shWeekLabel(shSt.week)}）</h2><div class="note" style="margin:0 0 8px">${SH_PHASE_TXT[shPhase(shSt.cfg, Date.now())]}。押すと、いま表示している期間の提出をいますぐ受け付けます。提出の締切は期間の初日の15時です（例：12/16〜なら12/16 15:00）。締切のあとは本人は入力も修正もできなくなり、変更は名前をタップして管理者が代わりに入れます。</div><button class="btn" data-a="sh_opennow">この期間をいますぐ受付開始</button> <button class="btn ghost" data-a="sh_stop" style="margin-left:6px">■ 受付を終了</button></div>
   <div class="card"><h2>提出状況　${shWeekLabel(shSt.week)}</h2><div class="kpis"><div class="kpi"><div class="v">${subm.length}</div><div class="l">提出済み</div></div><div class="kpi"><div class="v ${miss.length ? 'neg' : ''}">${miss.length}</div><div class="l">未提出</div></div><div class="kpi"><div class="v">${edited.length}</div><div class="l">修正済み</div></div></div>
     ${emps.filter(x => shAllowed(x.h)).length ? `<div class="note" style="color:var(--gold)">🟢 入力を許可中: ${emps.filter(x => shAllowed(x.h)).map(x => esc(x.e.name)).join('、')}</div>` : ''}
     ${miss.length ? `<div class="note" style="color:var(--neg)">未提出: ${miss.map(x => esc(x.e.name)).join('、')}</div>` : ''}</div>
-  ${shCalCard()}
-  <div class="card"><h2>営業カレンダーを入れる（${Number(shCurYM().slice(5))}月）</h2><div class="note" style="margin:0 0 6px">送られてきた営業カレンダーの文章をそのまま貼り付けて保存します（店休日・個人休み日数・イベント）。</div>
-    <textarea data-sh="caltxt" rows="7" style="width:100%;box-sizing:border-box;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px" placeholder="【12月営業カレンダー】&#10;■ 店休日&#10;1日・8日…">${esc(shSt.calTxt)}</textarea>
-    <button class="btn small" data-a="sh_calsave" style="margin-top:8px">カレンダーを保存</button></div>
-  <div class="card"><h2>期限の設定（この週）</h2>
-    <div class="shcfg"><label>提出開始<input type="datetime-local" data-sh="cfg" data-k="open" value="${cd.open}"></label><label>提出期限<input type="datetime-local" data-sh="cfg" data-k="submitDue" value="${cd.submitDue}"></label><label>修正期限<input type="datetime-local" data-sh="cfg" data-k="editDue" value="${cd.editDue}"></label></div>
-    <button class="btn ghost small" data-a="sh_quick" style="margin-top:10px">いますぐ受付開始の日時を入れる</button> <button class="btn small" data-a="sh_cfgsave" style="margin-top:10px">期限を保存</button><div class="note">${SH_PHASE_TXT[shPhase(shSt.cfg, Date.now())]}。期限を過ぎると、本人側は自動で編集できなくなります。</div></div>
   ${editor}
   <div class="card" style="padding-left:12px;padding-right:12px"><h2>週間シフト　${shWeekLabel(shSt.week)}</h2>
     <div class="ps-act" style="margin:0 0 10px"><button class="btn" data-a="sh_pdf" data-k="pdf">📄 PDFで保存</button><button class="btn ghost" data-a="sh_pdf" data-k="print">🖨 印刷する</button></div>
@@ -3056,7 +3046,21 @@ function viewShiftAdmin(){
     ${shSt.periods.length > 1 ? '<div style="margin:0 0 10px"><button class="btn ghost small" data-a="sh_copy">前の期間に入っているシフトを、この期間に全員分移す</button></div>' : ''}
     <div class="seg2"><button class="${!shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="0">全員</button><button class="${shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="1">未提出のみ</button></div>
     <div class="gridwrap"><table class="grid shgrid"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${head}</tfoot></table></div>
-    <div class="note" style="text-align:center;font-weight:700;color:var(--gold)">${shWeekLabel(shSt.week)}</div><div class="note">A = 20:00より前に出勤、B = 20:00以降に出勤（時間から自動で判定）、— = 休み。名前をタップすると、その人のシフトを見たり変更したりできます（管理者の変更は本人の修正回数に入りません）。「売上無」などの赤い字は、出勤予定と売上が入力された日が合わない印です（読み込み中の月の分だけ）。</div></div>`;
+    <div class="note" style="text-align:center;font-weight:700;color:var(--gold)">${shWeekLabel(shSt.week)}</div><div class="note">A = 20:00より前に出勤、B = 20:00以降に出勤（時間から自動で判定）、— = 休み。名前をタップすると、その人のシフトを見たり変更したりできます（管理者の変更は本人の修正回数に入りません）。「売上無」などの赤い字は、出勤予定と売上が入力された日が合わない印です（読み込み中の月の分だけ）。</div></div>
+  ${shCalCard()}
+  <div class="card"><button class="btn ghost" data-a="sh_cfgtoggle" style="width:100%">${cfgOpen ? '▲ 設定を閉じる' : '⚙ 設定を開く（期間・受付・期限・営業カレンダー）'}</button><div class="note" style="margin-top:6px">受付：${SH_PHASE_TXT[shPhase(shSt.cfg, Date.now())]}</div></div>
+  ${cfgOpen ? `
+  <div class="card"><h2>シフトの期間を決める</h2><div class="note" style="margin:0 0 8px">例：12/9〜12/14のように、好きな期間でシフトを取れます（最長14日）。作ったあと、下の「受付開始」を押すと、みんなが打てるようになります。</div>
+    <div class="shcfg"><label>開始日<input type="date" data-sh="pstart" value="${(shSt.perDraft || {}).s || ''}"></label><label>終了日<input type="date" data-sh="pend" value="${(shSt.perDraft || {}).e || ''}"></label></div>
+    <button class="btn" data-a="sh_mkper" style="margin-top:10px">この期間を作る</button></div>
+  <div class="card"><h2>この期間の受付（${shWeekLabel(shSt.week)}）</h2><div class="note" style="margin:0 0 8px">${SH_PHASE_TXT[shPhase(shSt.cfg, Date.now())]}。押すと、いま表示している期間の提出をいますぐ受け付けます。提出の締切は期間の初日の15時です（例：12/16〜なら12/16 15:00）。締切のあとは本人は入力も修正もできなくなり、変更は名前をタップして管理者が代わりに入れます。</div><button class="btn" data-a="sh_opennow">この期間をいますぐ受付開始</button> <button class="btn ghost" data-a="sh_stop" style="margin-left:6px">■ 受付を終了</button></div>
+  <div class="card"><h2>営業カレンダーを入れる（${Number(shCurYM().slice(5))}月）</h2><div class="note" style="margin:0 0 6px">送られてきた営業カレンダーの文章をそのまま貼り付けて保存します（店休日・個人休み日数・イベント）。</div>
+    <textarea data-sh="caltxt" rows="7" style="width:100%;box-sizing:border-box;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px" placeholder="【12月営業カレンダー】&#10;■ 店休日&#10;1日・8日…">${esc(shSt.calTxt)}</textarea>
+    <button class="btn small" data-a="sh_calsave" style="margin-top:8px">カレンダーを保存</button></div>
+  <div class="card"><h2>期限の設定（この週）</h2>
+    <div class="shcfg"><label>提出開始<input type="datetime-local" data-sh="cfg" data-k="open" value="${cd.open}"></label><label>提出期限<input type="datetime-local" data-sh="cfg" data-k="submitDue" value="${cd.submitDue}"></label><label>修正期限<input type="datetime-local" data-sh="cfg" data-k="editDue" value="${cd.editDue}"></label></div>
+    <button class="btn ghost small" data-a="sh_quick" style="margin-top:10px">いますぐ受付開始の日時を入れる</button> <button class="btn small" data-a="sh_cfgsave" style="margin-top:10px">期限を保存</button><div class="note">${SH_PHASE_TXT[shPhase(shSt.cfg, Date.now())]}。期限を過ぎると、本人側は自動で編集できなくなります。</div></div>
+  ` : ''}`;
 }
 function viewShift(){ shEnsurePer(); shEnsure(); shEnsureMon(); return S.role === 'admin' ? viewShiftAdmin() : viewShiftMember(); }
 
@@ -3151,6 +3155,7 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'sh_confirm') { const er = shValidate(shSt.draft); shSt.err = er; if (!er) shSt.step = 'confirm'; render(); }
   else if (a === 'sh_back') { shSt.step = 'edit'; render(); }
   else if (a === 'sh_only') { shSt.onlyMiss = el.dataset.v === '1'; render(); }
+  else if (a === 'sh_cfgtoggle') { shSt.cfgOpen = !shSt.cfgOpen; render(); }
   else if (a === 'sh_emp') { shSt.editHex = el.dataset.h; shStart(el.dataset.h); render(); setTimeout(() => { const t = document.getElementById('sheditor'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); }
   else if (a === 'sh_calsave') {
     const o = shParseCal(shSt.calTxt || ''); const ym0 = shCurYM(); const m = o.m || Number(ym0.slice(5)); const ym = ym0.slice(0, 4) + '-' + shPad(m);
