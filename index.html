@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261216210500">
+<meta name="app-ver" content="20261216213000">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -1015,6 +1015,7 @@ async function makeFirebaseBackend(){
       else await F.updateDoc(ref, { days, editCount: (old.editCount || 0) + 1, editedAt: now, history: (old.history || []).concat([{ at: now, by: '本人', days: old.days }]) });
     },
     async deleteShiftDoc(ws, hex){ await F.deleteDoc(F.doc(db, 'shifts', ws + '_' + hex)); },
+    async deleteShiftWeek(ws){ await F.deleteDoc(F.doc(db, 'shiftWeeks', ws)); },
     async adminSaveShift(ws, hex, name, empId, days, old){
       const ref = F.doc(db, 'shifts', ws + '_' + hex), now = Date.now();
       if (!old) await F.setDoc(ref, { week: ws, owner: hex, name, empId, days, editCount: 0, submittedAt: now, byAdmin: true, history: [] });
@@ -1125,6 +1126,7 @@ function makeTestBackend(){
     async setShiftWeek(ws, o){ const T = TEST; T.shW = T.shW || {}; T.shW[ws] = Object.assign({ week: ws }, T.shW[ws] || {}, o); (T.shWL || []).forEach(([w, cb]) => w === ws && cb(T.shW[ws])); if (T.shPF) T.shPF(); },
     async getShiftsOf(ws){ return shTestMap(ws); },
     async saveMyShift(ws, hex, name, empId, days, old){ shTestSave(ws, hex, name, empId, days, old, '本人'); },
+    async deleteShiftWeek(ws){ const T = TEST; T.shW = T.shW || {}; delete T.shW[ws]; if (T.shPF) T.shPF(); },
     async deleteShiftDoc(ws, hex){ const T = TEST; Object.keys(T.shD || {}).forEach(k => { const x = T.shD[k]; if (x.week === ws && x.owner === hex) delete T.shD[k]; }); },
     async adminSaveShift(ws, hex, name, empId, days, old){ shTestSave(ws, hex, name, empId, days, old, '管理者'); }
   };
@@ -3054,6 +3056,7 @@ function viewShiftAdmin(){
     <div class="shcfg"><label>開始日<input type="date" data-sh="pstart" value="${(shSt.perDraft || {}).s || ''}"></label><label>終了日<input type="date" data-sh="pend" value="${(shSt.perDraft || {}).e || ''}"></label></div>
     <button class="btn" data-a="sh_mkper" style="margin-top:10px">この期間を作る</button></div>
   <div class="card"><h2>この期間の受付（${shWeekLabel(shSt.week)}）</h2><div class="note" style="margin:0 0 8px">${SH_PHASE_TXT[shPhase(shSt.cfg, Date.now())]}。押すと、いま表示している期間の提出をいますぐ受け付けます。提出の締切は期間の初日の15時です（例：12/16〜なら12/16 15:00）。締切のあとは本人は入力も修正もできなくなり、変更は名前をタップして管理者が代わりに入れます。</div><button class="btn" data-a="sh_opennow">この期間をいますぐ受付開始</button> <button class="btn ghost" data-a="sh_stop" style="margin-left:6px">■ 受付を終了</button></div>
+  ${(shSt.periods || []).length > 1 ? `<div class="card"><h2>この期間を消す</h2><div class="note" style="margin:0 0 8px">まちがって作った期間を消します。ほかの期間のシフトには触りません。この期間に入っているシフトが、新しい期間に入っていないときは、消す前に知らせます。</div><button class="btn ghost small" data-a="sh_delper">この期間（${shWeekLabel(shSt.week)}）を消す</button></div>` : ''}
   <div class="card"><h2>営業カレンダーを入れる（${Number(shCurYM().slice(5))}月）</h2><div class="note" style="margin:0 0 6px">送られてきた営業カレンダーの文章をそのまま貼り付けて保存します（店休日・個人休み日数・イベント）。</div>
     <textarea data-sh="caltxt" rows="7" style="width:100%;box-sizing:border-box;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px" placeholder="【12月営業カレンダー】&#10;■ 店休日&#10;1日・8日…">${esc(shSt.calTxt)}</textarea>
     <button class="btn small" data-a="sh_calsave" style="margin-top:8px">カレンダーを保存</button></div>
@@ -3155,6 +3158,28 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'sh_confirm') { const er = shValidate(shSt.draft); shSt.err = er; if (!er) shSt.step = 'confirm'; render(); }
   else if (a === 'sh_back') { shSt.step = 'edit'; render(); }
   else if (a === 'sh_only') { shSt.onlyMiss = el.dataset.v === '1'; render(); }
+  else if (a === 'sh_delper') {
+    if (shSt.busy) return;
+    const ps = shSt.periods || [], del = ps.find(p => p.ws === shSt.week), rest = ps.filter(p => p.ws !== shSt.week);
+    if (!del || !rest.length) { toast('ほかに期間がないので消せません'); return; }
+    const keeper = rest[rest.length - 1];   // 残す期間＝いちばん新しい開始日のもの
+    try {
+      const mine = await backend.getShiftsOf(del.ws), hexes = Object.keys(mine);
+      let warn = '';
+      if (hexes.length) {
+        const keepData = await backend.getShiftsOf(keeper.ws);
+        const plan = shMergePlan(keeper.ws, keeper.len || 7, keepData, [{ ws: del.ws, len: del.len || 7, docs: mine }]);
+        if (plan.length) warn = '\n\n⚠ 次の人は、残す期間(' + shWeekLabel(keeper.ws) + ')に入っていないか、こちらのほうが新しい入力です。\n' + plan.map(f => f.name).join('、') + '\nこのまま消すと、この入力は無くなります。先に、残す期間を開いて「前の期間に入っているシフトを、この期間に全員分移す」を押すと安全です。';
+      }
+      if (!confirm('この期間(' + shWeekLabel(del.ws) + ')を消します。この期間に入っているシフトは' + hexes.length + '人分です。残る期間は ' + shWeekLabel(keeper.ws) + ' です（そちらは変わりません）。' + warn + '\n\n消してよろしいですか？')) return;
+      shSt.busy = true; render();
+      for (const h of hexes) await backend.deleteShiftDoc(del.ws, h);
+      await backend.deleteShiftWeek(del.ws);
+      shSt.week = keeper.ws; shSt.subKey = null;
+      toast('この期間を消しました');
+    } catch (e) { toast('消せませんでした'); }
+    shSt.busy = false; render();
+  }
   else if (a === 'sh_cfgtoggle') { shSt.cfgOpen = !shSt.cfgOpen; render(); }
   else if (a === 'sh_emp') { shSt.editHex = el.dataset.h; shStart(el.dataset.h); render(); setTimeout(() => { const t = document.getElementById('sheditor'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); }
   else if (a === 'sh_calsave') {
