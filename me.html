@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261217021500">
+<meta name="app-ver" content="20261217181500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -2441,7 +2441,7 @@ function viewShiftAdmin(){
     const head = `<tr><th class="no">No</th><th class="c1">キャスト</th>${shDaysArr().map((w, i) => `<th>${w}<small>${shMD(shDate(shSt.week, i))}</small>${shHdTag(i)}</th>`).join('')}<th>日数</th></tr>`;
   const G = shGroups(emps); let no = 0;
   const rowHtml = (x, cls) => { const { e, h } = x; const d = shDataOf(x); no++; const n = d ? d.days.filter(c => c.t === 'work').length : 0;
-    return `<tr class="${cls}${d ? '' : ' shmiss'}"><td class="no">${no}</td><td class="c1" data-a="sh_emp" data-h="${h}">${esc(e.name)}${d && (d.editCount || 0) >= 1 ? '<i class="shtag">修正</i>' : ''}${d ? (d.virtual ? '<i class="shtag">自動A</i>' : '') : '<i class="shtag r">未</i>'}</td>${shDaysArr().map((w, i) => { const c = d && d.days[i]; const act = shActual(e, i); const cl = shClosed(shDate(shSt.week, i)); const mk = (act === null || cl) ? '' : (c && c.t === 'work' ? (act ? '' : '<em class="ng">売上無</em>') : (act ? '<em class="ng">休予定で売上</em>' : '')); return `<td class="${cl || (c && (c.t === 'off' || c.t === 'paid')) ? 'z' : ''}">${cl ? '店休' : (d ? shCellP(c, shIsReg(e.name)) : '')}${mk}</td>`; }).join('')}<td>${d ? n : '—'}</td></tr>`; };
+    return `<tr class="${cls}${d ? '' : ' shmiss'}"><td class="no">${no}</td><td class="c1" data-a="sh_emp" data-h="${h}">${esc(e.name)}${d && (d.editCount || 0) >= 1 ? '<i class="shtag">修正</i>' : ''}${d ? (d.virtual ? '<i class="shtag">自動A</i>' : '') : '<i class="shtag r">未</i>'}</td>${shDaysArr().map((w, i) => { const c = d && d.days[i]; const act = shActual(e, i); const cl = shClosed(shDate(shSt.week, i)); const mk = ''; return `<td class="${cl || (c && (c.t === 'off' || c.t === 'paid')) ? 'z' : ''}">${cl ? '店休' : (d ? shCellP(c, shIsReg(e.name)) : '')}${mk}</td>`; }).join('')}<td>${d ? n : '—'}</td></tr>`; };
   const only = (a) => shSt.onlyMiss ? a.filter(x => !shDataOf(x)) : a;
   const sep = (t) => `<tr class="shsep"><td colspan="${shLen() + 3}">${t}</td></tr>`;
   const body = only(G.reg).map(x => rowHtml(x, 'shreg')).join('') + (only(G.ops).length ? only(G.ops).map(x => rowHtml(x, 'shops')).join('') : '')
@@ -2467,7 +2467,7 @@ function viewShiftAdmin(){
     <div class="ps-act" style="margin:0 0 10px"><button class="btn" data-a="sh_pdf" data-k="pdf">📄 PDFで保存</button><button class="btn ghost" data-a="sh_pdf" data-k="print">🖨 印刷する</button></div>
     <div class="seg2"><button class="${!shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="0">全員</button><button class="${shSt.onlyMiss ? 'on' : ''}" data-a="sh_only" data-v="1">未提出のみ</button></div>
     <div class="gridwrap"><table class="grid shgrid"><thead>${head}</thead><tbody>${body}</tbody></table></div>
-    <div class="note" style="text-align:center;font-weight:700;color:var(--gold)">${shWeekLabel(shSt.week)}</div><div class="note">A = 20:00より前に出勤、B = 20:00以降に出勤（時間から自動で判定）、— = 休み。名前をタップすると、その人のシフトを見たり変更したりできます（管理者の変更は本人の修正回数に入りません）。「売上無」などの赤い字は、出勤予定と売上が入力された日が合わない印です（読み込み中の月の分だけ）。</div></div>`;
+    <div class="note" style="text-align:center;font-weight:700;color:var(--gold)">${shWeekLabel(shSt.week)}</div><div class="note">A = 20:00より前に出勤、B = 20:00以降に出勤（時間から自動で判定）、— = 休み。名前をタップすると、その人のシフトを見たり変更したりできます（管理者の変更は本人の修正回数に入りません）。</div></div>`;
 }
 function viewShift(){ shEnsurePer(); shEnsure(); shEnsureMon(); return (S.role === 'admin' && !ME_MODE) ? viewShiftAdmin() : viewShiftMember() + (shIsViewer() ? shViewerTable() : ''); }   // 期限の設定は管理者ページ(index)だけ。個人ページ(me)では出さない
 
