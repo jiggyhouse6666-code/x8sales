@@ -1072,6 +1072,8 @@ async function makeFirebaseBackend(){
     async getExtra(hex){ const sn = await F.getDoc(F.doc(db, 'priv', 'extra_' + hex)); if (!sn.exists()) return null; try { return JSON.parse(sn.data().payload); } catch (e) { return null; } },
     subExtra(hex, cb){ return F.onSnapshot(F.doc(db, 'priv', 'extra_' + hex), (sn) => { if (!sn.exists()) return cb(null); try { cb(JSON.parse(sn.data().payload)); } catch (e) { cb(null); } }, () => cb(null)); },
     subMeta(cb, err){ return F.onSnapshot(F.doc(db, 'meta', 'app'), (s) => cb(s.exists() ? s.data() : { months: [], targets: {} }), err); },
+    subRoster(cb){ return F.onSnapshot(F.doc(db, 'meta', 'roster'), (s) => cb(s.exists() ? s.data() : { removed: [], added: [] }), () => cb({ removed: [], added: [] })); },
+    async saveRoster(r){ await F.setDoc(F.doc(db, 'meta', 'roster'), { removed: r.removed, added: r.added, updatedAt: F.serverTimestamp() }); },
     subMonth(ym, cb, err){
       return F.onSnapshot(F.doc(db, monthCol(), ym), (s) => {
         if (!s.exists()) return cb(null, null);
@@ -1126,6 +1128,8 @@ function makeTestBackend(){
     async saveExtra(name, part){ T.extraSaved = T.extraSaved || {}; const c = T.extraSaved[name] || {}; const pa = c.ach; T.extraSaved[name] = Object.assign(c, part); if (part.ach) T.extraSaved[name].ach = Object.assign({}, pa, part.ach); },
     async getExtra(hex){ return (T.extraBy && hex in T.extraBy) ? T.extraBy[hex] : (T.extra || null); }, subExtra(hex, cb){ setTimeout(() => cb(T.extra || null), 0); return () => {}; },
     subMeta(cb){ setTimeout(() => cb(T.meta), 0); return () => {}; },
+    subRoster(cb){ setTimeout(() => cb(T.roster || { removed: [], added: [] }), 0); return () => {}; },
+    async saveRoster(r){ T.roster = JSON.parse(JSON.stringify(r)); },
     subMonth(ym, cb){ setTimeout(() => cb(T.months[ym] ? JSON.parse(JSON.stringify(T.months[ym])) : null, T.updatedAt || Date.now()), 0); return () => {}; },
     async getMonthOnce(ym){ return T.months[ym] ? JSON.parse(JSON.stringify(T.months[ym])) : null; },
     async saveMonth(ym, M, rec, monthsList){ T.saved = { ym, M, rec, monthsList }; T.months[ym] = M; T.meta.months = monthsList; },
@@ -1168,7 +1172,7 @@ const S = {
   loginRole: ME_MODE ? 'member' : 'admin', regMode: false, hex: null, priv: null, memberInfo: null, loginErr: '', loginBusy: false,
   imp: null, ex: null, extra: null, extraCache: {}, importsList: null, targetDraft: '',
 };
-let unsubMonth = null, unsubMeta = null, unsubPriv = null, unsubPrivPrev = null, unsubExtra = null;
+let unsubMonth = null, unsubMeta = null, unsubRoster = null, unsubPriv = null, unsubPrivPrev = null, unsubExtra = null;
 
 function pickDefaultDay(){
   if (!S.M) { S.dd = null; return; }
@@ -1191,7 +1195,18 @@ function selectMonth(ym){
   }
 }
 const GONE_NAMES = ['やまと', 'れん', 'やみ'];   // アプリから消す人（ランキング・従業員一覧・出勤表など。Excelには残る）
-const hideGone = (M) => { if (M && Array.isArray(M.employees)) M.employees = M.employees.filter(e => GONE_NAMES.indexOf(e.name) < 0); return M; };
+let ROSTER = { removed: [], added: [] };   // 名簿（管理画面の「従業員の追加・削除」で変える。meta/roster に保存）
+// 一覧から外す人＝コードの GONE_NAMES ＋ 名簿で削除した人。名簿で足した人は一覧に入れる（数字は出ない）
+const RAW_EMP = new WeakMap();   // 読み込んだままの従業員一覧（戻せるように、絞る前の一覧を覚えておく）
+const hideGone = (M) => {
+  if (M && Array.isArray(M.employees)) {
+    if (!RAW_EMP.has(M)) RAW_EMP.set(M, M.employees.slice());
+    const gone = GONE_NAMES.concat(ROSTER.removed || []);
+    M.employees = RAW_EMP.get(M).filter(e => gone.indexOf(e.name) < 0);
+    (ROSTER.added || []).forEach(a => { if (gone.indexOf(a.name) < 0 && !M.employees.some(e => e.name === a.name)) M.employees.push({ id: hexOf(a.name), name: a.name, kind: a.kind || 'cast' }); });
+  }
+  return M;
+};
 async function loadPrev(){
   const cur = S.ym, p = prevYm(cur), p2 = prevYm(p);
   if (!S.meta.months.includes(p)) { S.prevM = null; S.prevM2 = null; return; }
@@ -1208,6 +1223,11 @@ function startApp(role){
     if (!S.ym || (latest && !S.meta.months.includes(S.ym))) { if (latest) selectMonth(latest); else { S.loading = false; render(); } }
     else render();
   }, () => { S.err = '読み込みに失敗しました'; render(); });
+  unsubRoster = backend.subRoster((r) => {
+    ROSTER = { removed: (r && r.removed) || [], added: (r && r.added) || [] };
+    if (S.M) S.M = hideGone(S.M); if (S.prevM) S.prevM = hideGone(S.prevM); if (S.prevM2) S.prevM2 = hideGone(S.prevM2);
+    render();
+  });
 }
 
 /* ---------- views ---------- */
@@ -2590,6 +2610,12 @@ function viewAdmin0(){
     <div style="margin-top:10px"><button class="btn ghost small" data-a="settarget">目標を保存</button></div>
     <div class="note">表示中の月（上の ◀ ▶ で切り替え）の目標です。</div>
   </div>
+  <div class="card"><h2>従業員の追加・削除</h2>
+    <div class="note" style="margin-top:0">削除した人は、一覧・ランキング・出勤表から外れます（数字は残ります。Excelも変わりません）。</div>
+    <div style="display:flex;gap:8px;margin-top:10px"><input type="text" id="rosterAdd" placeholder="名前（Excelと同じ表記）" style="flex:1"><button class="btn ghost small" data-a="rosteradd">追加</button></div>
+    ${(S.M ? S.M.employees : []).map(e => `<div class="rk"><div class="nm">${esc(e.name)}</div><div class="vl"><button class="btn ghost small" data-a="rosterdel" data-n="${esc(e.name)}">削除</button></div></div>`).join('')}
+    ${ROSTER.removed && ROSTER.removed.length ? `<div class="note">削除した人（戻せます）: ${ROSTER.removed.map(n => `<button class="btn ghost small" data-a="rosterback" data-n="${esc(n)}">${esc(n)} を戻す</button>`).join(' ')}</div>` : ''}
+  </div>
   <div class="card"><h2>個人ログイン（招待コード）</h2>
     <div class="note" style="margin-top:0">本人にコードを伝えてください。本人は<b>個人ページ（アドレスの最後が me.html）</b>を開き、「初めての人は登録」で、名前・コード・新しいパスワードを入れます。個人ページのリンク: <b>${esc(location.origin + location.pathname.replace(/[^/]*$/, '') + 'me.html')}</b></div>
     ${!S.memberInfo ? '<button class="btn ghost small" data-a="loadmembers">登録の状況を読み込む</button>'
@@ -3453,6 +3479,9 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'loadmembers') loadMembers();
   else if (a === 'issueinv') doIssue(el.dataset.n);
   else if (a === 'unreg') doUnreg(el.dataset.n);
+  else if (a === 'rosteradd') doRosterAdd();
+  else if (a === 'rosterdel') doRosterDel(el.dataset.n);
+  else if (a === 'rosterback') doRosterBack(el.dataset.n);
   else if (a === 'logout') { try { await backend.logout(); } catch (e) {} if (TEST) return; }
   else if (a === 'login') doLogin();
   else if (a === 'pickfile') $('#xfile').click();
@@ -3519,6 +3548,31 @@ async function doChangePw(){
   if (pw.length < 6) { toast('パスワードは6文字以上にしてください'); return; }
   try { await backend.changePassword(pw); $('#newpw').value = ''; toast('パスワードを変えました'); }
   catch (e) { toast((e && e.code || '').includes('requires-recent-login') ? '一度ログアウトして、入りなおしてからやり直してください' : '変更できませんでした'); }
+}
+async function saveRosterChange(next){
+  try { await backend.saveRoster(next); ROSTER = next; if (S.M) S.M = hideGone(S.M); if (S.prevM) S.prevM = hideGone(S.prevM); if (S.prevM2) S.prevM2 = hideGone(S.prevM2); toast('保存しました'); }
+  catch (e) { toast('保存できませんでした'); }
+  render();
+}
+async function doRosterAdd(){
+  const box = $('#rosterAdd'); const name = ((box && box.value) || '').trim();
+  if (!name) return toast('名前を入れてください');
+  if (name.length > 20) return toast('名前が長すぎます');
+  if (GONE_NAMES.indexOf(name) >= 0) return toast('この名前は、アプリに出さない設定です');
+  if (S.M && S.M.employees.some(e => e.name === name)) return toast('もう一覧にいます');
+  const next = { removed: ROSTER.removed.filter(n => n !== name), added: ROSTER.added.slice() };
+  if (ROSTER.removed.indexOf(name) < 0 && !next.added.some(a => a.name === name)) next.added.push({ name, kind: 'cast' });
+  if (box) box.value = '';
+  await saveRosterChange(next);
+}
+async function doRosterDel(name){
+  if (!confirm(name + ' さんを一覧から外します。数字は残ります。よろしいですか？')) return;
+  const next = { removed: ROSTER.removed.slice(), added: ROSTER.added.filter(a => a.name !== name) };
+  if (next.removed.indexOf(name) < 0) next.removed.push(name);
+  await saveRosterChange(next);
+}
+async function doRosterBack(name){
+  await saveRosterChange({ removed: ROSTER.removed.filter(n => n !== name), added: ROSTER.added.slice() });
 }
 async function loadMembers(){ try { S.memberInfo = await backend.listMembers(); } catch (e) { toast('読み込めませんでした'); } render(); }
 async function doIssue(name){
@@ -3626,7 +3680,7 @@ async function doRestore(){
   try { backend = TEST ? makeTestBackend() : await makeFirebaseBackend(); }
   catch (e) { S.phase = 'fatal'; S.fatal = '接続できませんでした。電波を確認して、再読み込みしてください。'; render(); return; }
   backend.onAuth((info) => {
-    if (unsubMonth) { unsubMonth(); unsubMonth = null; } if (unsubMeta) { unsubMeta(); unsubMeta = null; } if (unsubPriv) { unsubPriv(); unsubPriv = null; } if (unsubPrivPrev) { unsubPrivPrev(); unsubPrivPrev = null; } if (unsubExtra) { unsubExtra(); unsubExtra = null; }
+    if (unsubMonth) { unsubMonth(); unsubMonth = null; } if (unsubMeta) { unsubMeta(); unsubMeta = null; } if (unsubPriv) { unsubPriv(); unsubPriv = null; } if (unsubPrivPrev) { unsubPrivPrev(); unsubPrivPrev = null; } if (unsubExtra) { unsubExtra(); unsubExtra = null; } if (unsubRoster) { unsubRoster(); unsubRoster = null; }
     S.extra = null; S.extraCache = {}; S.unlocked = false; S.priv = null; S.privPrev = null; S.empId = null; S.memberInfo = null; S.dayView = 'cal'; S.rankScope = 'month'; 
     if (!info) { S.phase = 'login'; S.role = null; S.hex = null; S.M = null; S.ym = null; S.meta = { months: [], targets: {} }; render(); return; }
     S.hex = info.hex || null; if (info.role !== 'member') S.empId = lsGet('x8s_emp') || null;
