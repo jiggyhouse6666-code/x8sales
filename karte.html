@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>カルテ</title>
+<style>
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;margin:0;padding:14px;background:#f5f5f7;color:#111;font-size:16px}
+input,button{font-size:16px;padding:12px;border-radius:10px;border:1px solid #ccc;box-sizing:border-box;width:100%;margin:6px 0}
+button{background:#1d3b6e;color:#fff;border:none}
+.card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid #eee;text-align:right}
+th:first-child,td:first-child{text-align:left}
+.emp{padding:12px;border-bottom:1px solid #eee;display:block;width:100%;background:#fff;color:#111;text-align:left;margin:0;border-radius:0}
+.muted{color:#777;font-size:13px}
+.err{color:#b00}
+</style>
+</head>
+<body>
+<div id="app">読み込み中…</div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import {getFirestore,collection,getDocs,query,where} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+
+const fbApp = initializeApp({
+  apiKey: "AIzaSyBMkuBSZ75otzTCNT2fdFsxcHaTGk86Lz4",
+  authDomain: "x8open.firebaseapp.com",
+  projectId: "x8open",
+  storageBucket: "x8open.firebasestorage.app",
+  messagingSenderId: "222731309583",
+  appId: "1:222731309583:web:3df818ef2166159d77097a"
+});
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+const KARTE_EMAIL = "karte@x8sales.app";
+const WORKS = ['A出勤', 'B出勤', '遅刻'];
+const WEEK = '月火水木金土日';
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hexOf = name => {
+  const s = String(name == null ? '' : name).normalize('NFKC').trim();
+  let h = 'u';
+  for (let i = 0; i < s.length; i++) h += s.charCodeAt(i).toString(16).padStart(4, '0');
+  return h;
+};
+const yen = n => Number(n || 0).toLocaleString('ja-JP');
+const app = document.getElementById('app');
+let DATA = null; // {months: [...], emps: Map(id -> employee)}
+
+onAuthStateChanged(auth, user => {
+  if (user && user.email === KARTE_EMAIL) loadAll();
+  else loginView();
+});
+
+function loginView(msg) {
+  app.innerHTML = `<div class="card"><h2>カルテ</h2>
+    <input id="em" type="email" value="${KARTE_EMAIL}" autocapitalize="none">
+    <input id="pw" type="password" placeholder="パスワード">
+    <button id="go">ログイン</button>
+    <div class="err" id="er">${esc(msg || '')}</div></div>`;
+  document.getElementById('go').onclick = async () => {
+    const em = document.getElementById('em').value.trim();
+    const pw = document.getElementById('pw').value;
+    try { await signInWithEmailAndPassword(auth, em, pw); }
+    catch (e) { document.getElementById('er').textContent = 'ログインできませんでした'; }
+  };
+}
+
+async function loadAll() {
+  app.innerHTML = '<div class="card">読み込み中…</div>';
+  try {
+    const snap = await getDocs(collection(db, 'full'));
+    const months = [];
+    snap.forEach(d => { try { months.push(JSON.parse(d.data().payload)); } catch (e) {} });
+    months.sort((a, b) => (a.ym < b.ym ? -1 : 1));
+    const emps = new Map();
+    months.forEach(M => (M.employees || []).forEach(e => { if (!emps.has(e.id)) emps.set(e.id, e); }));
+    DATA = { months, emps };
+    listView();
+  } catch (e) {
+    app.innerHTML = `<div class="card err">読み込めませんでした: ${esc(e.message || e)}</div>
+      <button id="out" style="background:#888">ログアウト</button>`;
+    document.getElementById('out').onclick = () => signOut(auth);
+  }
+}
+
+function listView() {
+  const list = [...DATA.emps.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
+  app.innerHTML = `<div class="card"><input id="q" placeholder="名前で検索">
+    <div class="muted">${list.length}人 / ${DATA.months.length}ヶ月分</div></div>
+    <div class="card" style="padding:0" id="ls"></div>
+    <button id="out" style="background:#888">ログアウト</button>`;
+  const draw = () => {
+    const q = document.getElementById('q').value.trim();
+    document.getElementById('ls').innerHTML = list
+      .filter(e => !q || e.name.includes(q))
+      .map(e => `<button class="emp" data-id="${esc(e.id)}">${esc(e.name)} <span class="muted">${esc(e.kind || '')}</span></button>`)
+      .join('');
+    document.querySelectorAll('.emp').forEach(b => b.onclick = () => karteView(b.dataset.id));
+  };
+  document.getElementById('q').oninput = draw;
+  draw();
+  document.getElementById('out').onclick = () => signOut(auth);
+}
+
+// rows[id] = [小計, 総売, 指名, 同伴, 新規, 飲み直し, ヘルプ, 送り, 出勤区分]
+function monthSum(M, id) {
+  const t = new Array(8).fill(0);
+  let days = 0;
+  Object.keys(M.days || {}).forEach(dd => {
+    const r = M.days[dd] && M.days[dd].rows && M.days[dd].rows[id];
+    if (!r) return;
+    for (let i = 0; i < 8; i++) t[i] += r[i] || 0;
+    if (WORKS.includes(r[8]) || (!r[8] && r.slice(0, 8).some(n => n !== 0))) days++;
+  });
+  return { t, days };
+}
+
+async function karteView(id) {
+  const e = DATA.emps.get(id);
+  const hex = hexOf(e.name);
+  app.innerHTML = `<button id="back" style="background:#888">← 一覧にもどる</button>
+    <div class="card"><h2>${esc(e.name)}</h2><div class="muted">${esc(e.kind || '')}</div></div>
+    <div id="body">読み込み中…</div>`;
+  document.getElementById('back').onclick = listView;
+
+  let shifts = [];
+  try {
+    const s = await getDocs(query(collection(db, 'shifts'), where('owner', '==', hex)));
+    s.forEach(d => shifts.push(d.data()));
+  } catch (err) {}
+  shifts.sort((a, b) => (a.week < b.week ? 1 : -1));
+
+  const salesRows = DATA.months
+    .filter(M => (M.employees || []).some(x => x.id === id))
+    .slice().reverse()
+    .map(M => {
+      const r = monthSum(M, id);
+      return `<tr><td>${esc(M.ym)}</td><td>${yen(r.t[0])}</td><td>${yen(r.t[1])}</td>
+        <td>${yen(r.t[2])}</td><td>${yen(r.t[3])}</td><td>${yen(r.t[4])}</td><td>${r.days}</td></tr>`;
+    }).join('');
+
+  const shiftHtml = shifts.length
+    ? shifts.map(s => `<div class="card"><b>${esc(s.week)} の週</b>
+        ${(s.days || []).map((c, i) => `<div>${WEEK[i] || ''}: ${
+          c && c.t === 'work' ? esc(c.s || '') + '〜' + esc(c.e || '')
+          : c && c.t === 'off' ? '休み'
+          : esc((c && c.t) || '-')}</div>`).join('')}</div>`).join('')
+    : '<div class="card muted">シフトはまだありません</div>';
+
+  document.getElementById('body').innerHTML = `
+    <div class="card"><h3>月別の売上</h3><div style="overflow-x:auto"><table>
+      <tr><th>月</th><th>小計</th><th>総売</th><th>指名</th><th>同伴</th><th>新規</th><th>出勤</th></tr>
+      ${salesRows || '<tr><td colspan="7">データなし</td></tr>'}
+    </table></div></div>
+    <h3>シフト</h3>${shiftHtml}`;
+}
+</script>
+</body>
+</html>
