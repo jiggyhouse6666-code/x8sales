@@ -623,7 +623,7 @@ label.chk input{width:20px; height:20px; margin-top:2px;}
       return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
     };
     var joined = {}, wbJ = { Sheets: {} };
-    try { wbJ = XLSX.read(data, { type: 'array', sheets: ['本部報告'].concat(employees.map(function (e) { return e.name; })).filter(function (n) { return names.indexOf(n) >= 0; }) }); } catch (e) {}
+    try { wbJ = XLSX.read(data, { type: 'array', sheets: ['本部報告', 'イベント'].concat(employees.map(function (e) { return e.name; })).filter(function (n) { return names.indexOf(n) >= 0; }) }); } catch (e) {}
     try {
       employees.forEach(function (e) {
         var w = wbJ.Sheets[e.name]; if (!w) return;
@@ -659,6 +659,22 @@ label.chk input{width:20px; height:20px; margin-top:2px;}
         else if (lb.indexOf('在籍人数') >= 0) hq.zaiseki = hv;
       }
     } catch (e) {}
+    var evs = null;
+    try {
+      var we = wbJ.Sheets['イベント'];
+      if (we) {
+        var cF = 0, cN = 0, cS = 0;
+        for (var ce = 1; ce <= 12; ce++) { var hh = str(val(we, 4, ce)); if (/^イベント\(/.test(hh) || hh === 'イベント(○)') cF = ce; else if (/イベント名/.test(hh)) cN = ce; else if (hh === '総売上' && !cS) cS = ce; }
+        if (cF && cS) {
+          evs = { rows: [] };
+          for (var re = 5; re <= 35; re++) {
+            var fl = str(val(we, re, cF)), sv = num(val(we, re, cS)), dn = num(val(we, re, 1));
+            if (!fl || !dn || !sv || sv <= 0) continue;
+            evs.rows.push({ d: (dn < 10 ? '0' : '') + dn, name: cN ? str(val(we, re, cN)) : '', sales: sv });
+          }
+        }
+      }
+    } catch (e) {}
     var titles = {};
     try {
       var wsT = wb.Sheets['設定'];
@@ -683,7 +699,7 @@ label.chk input{width:20px; height:20px; margin-top:2px;}
     } catch (e) {}
     var achObj = null; try { achObj = parseAch(XLSX, wb); } catch (e) { report.warnings.push({ level: 'warn', msg: '達成率シートを読み込めませんでした: ' + (e && e.message || e) }); }
     var monthObj = {
-      pay: payMap, ach: achObj, titles: titles, entry: entry, joined: joined, hq: hq,
+      pay: payMap, ach: achObj, titles: titles, entry: entry, joined: joined, hq: hq, evs: evs,
       ym: ym, year: year, month: mon, daysInMonth: daysInMonth,
       employees: employees.map(function (e) { return { id: e.id, name: e.name, kind: e.kind }; }),
       days: days,
@@ -1860,6 +1876,29 @@ function rangeCard(M){
     <div class="kpis" style="margin-top:8px">${kp(t.shinki, '新規')}${sh ? kp(sh.kumi, '初回組数') : ''}${sh ? kp(sh.nin, '初回人数') : ''}${kp(t.nomi, '飲み直し')}${kp(t.shimei, '本数')}${kp(t.okuri, '送り')}</div>
     <div class="note">月は上の ◀ ▶ で切り替えます。新規は「件数」です。初回組数＝Excelの「初回フリー」、初回人数＝「初回人数」。営業のなかった日は入りません。</div></div>`;
 }
+/* ---------- イベント日の売上・イベント平均売上（管理者のみ・日別タブ） ---------- */
+function evStat(M){
+  if (!M || !M.evs || !M.days) return null;
+  const evSet = {}; M.evs.rows.forEach(r => { evSet[r.d] = r; });
+  let evSum = 0, evN = 0, nSum = 0, nN = 0;
+  Object.keys(M.days).forEach(d => { const g = (M.days[d] && M.days[d].store && M.days[d].store.gross) || 0; if (g <= 0) return; if (evSet[d]) { evSum += g; evN++; } else { nSum += g; nN++; } });
+  return { rows: M.evs.rows.map(r => ({ d: r.d, name: r.name, sales: (M.days[r.d] && M.days[r.d].store && M.days[r.d].store.gross) || r.sales })), evSum, evN, nSum, nN, evAvg: evN ? evSum / evN : 0, nAvg: nN ? nSum / nN : 0 };
+}
+function eventCard(M){
+  if (S.role !== 'admin') return '';
+  const E = evStat(M);
+  if (!E) return `<div class="card"><h2>イベント売上</h2><div class="note" style="margin:0">この月のExcelを取り込み直すと、イベント日の売上とイベント平均売上が出ます。</div></div>`;
+  const P = evStat(S.prevM);
+  return `<div class="card"><h2>${ymLabel(M.ym)} イベント売上</h2>
+    <div class="row2" style="align-items:end"><div><div class="lbl">イベント日の売上（${E.evN}日）</div><div style="font-family:Oswald;font-size:22px">${yen(E.evSum)}</div></div>
+      <div style="text-align:right"><div class="lbl">イベント平均売上（1日）</div><div class="big sm">${yen(Math.round(E.evAvg))}</div></div></div>
+    ${P && P.evN ? `<div class="dim" style="margin-top:4px">前月 平均 ${yen(Math.round(P.evAvg))}（${P.evN}日）　${delta(E.evAvg, P.evAvg, 'yen')}</div>` : ''}
+    <div class="hr"></div>
+    <div class="lbl">通常日（${E.nN}日）　合計 ${yen(E.nSum)}　平均 ${yen(Math.round(E.nAvg))}</div>
+    ${E.rows.length ? `<div class="hr"></div>${E.rows.map(r => `<div class="row2" style="padding:3px 0"><div>${Number(r.d)}日　${esc(r.name || 'イベント')}</div><div style="text-align:right">${yen(r.sales)}</div></div>`).join('')}` : ''}
+    <div class="note">Excelの「イベント」シートで○を付けた日（売上がある日）を、イベント日として数えています。</div>
+  </div>`;
+}
 function viewDays(){
   const M = S.M; if (!M) return noData();
   if (S.dayDetail && M.days[S.dayDetail]) return viewDayDetail(S.dayDetail);
@@ -1872,8 +1911,8 @@ function viewDays(){
                : `<div class="d none"><b>${i}</b><span style="color:#5d576a">—</span></div>`;
   }
   const toggle = `<div class="seg2"><button class="${S.dayView === 'cal' ? 'on' : ''}" data-a="dview" data-v="cal">カレンダー</button><button class="${S.dayView === 'grid' ? 'on' : ''}" data-a="dview" data-v="grid">一覧表（日×人）</button></div>`;
-  if (S.role === 'admin' && S.dayView === 'grid') return toggle + rangeCard(M) + storeGrossCard(M) + viewGrid(M) + shokaiDaily(M) + shokaiSrcCard(M) + updatedLine();
-  return (S.role === 'admin' ? toggle + rangeCard(M) + storeGrossCard(M) : '') + `
+  if (S.role === 'admin' && S.dayView === 'grid') return toggle + rangeCard(M) + storeGrossCard(M) + eventCard(M) + viewGrid(M) + shokaiDaily(M) + shokaiSrcCard(M) + updatedLine();
+  return (S.role === 'admin' ? toggle + rangeCard(M) + storeGrossCard(M) + eventCard(M) : '') + `
   <div class="card"><h2>${ymLabel(M.ym)} カレンダー（総売）</h2>
     <div class="cal">${'日月火水木金土'.split('').map(w => `<div class="dw">${w}</div>`).join('')}${cells}</div>
     <div class="note">日付をタップすると、その日の内訳が見られます。「—」はデータ未入力（または営業なし）の日で、集計には含めていません。</div>
