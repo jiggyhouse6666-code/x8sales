@@ -1166,7 +1166,7 @@ function selectMonth(ym){
   if (unsubPrivPrev) { unsubPrivPrev(); unsubPrivPrev = null; } S.privPrev = null;
   S.ym = ym; S.M = null; S.prevM = null; S.prevM2 = null; S.rgFrom = null; S.rgTo = null; S.dd = null; S.dayDetail = null; S.loading = true; render();
   unsubMonth = backend.subMonth(ym, (M, ts) => {
-    S.loading = false; S.M = M; S.updatedAt = ts; pickDefaultDay();
+    S.loading = false; S.M = hideGone(M); S.updatedAt = ts; pickDefaultDay();
     loadPrev(); render();
   }, (e) => { S.loading = false; S.err = '読み込みに失敗しました'; render(); });
   if (S.role === 'member' && S.hex) {
@@ -1174,11 +1174,13 @@ function selectMonth(ym){
     unsubPrivPrev = backend.subPriv(prevYm(ym), S.hex, (P) => { S.privPrev = P; render(); }, () => {});
   }
 }
+const GONE_NAMES = ['やまと', 'れん', 'やみ'];   // アプリから消す人（ランキング・従業員一覧・出勤表など。Excelには残る）
+const hideGone = (M) => { if (M && Array.isArray(M.employees)) M.employees = M.employees.filter(e => GONE_NAMES.indexOf(e.name) < 0); return M; };
 async function loadPrev(){
   const cur = S.ym, p = prevYm(cur), p2 = prevYm(p);
   if (!S.meta.months.includes(p)) { S.prevM = null; S.prevM2 = null; return; }
-  try { const m = await backend.getMonthOnce(p); S.prevM = m; render(); } catch (e) { S.prevM = null; }
-  if (S.meta.months.includes(p2)) { try { const m2 = await backend.getMonthOnce(p2); if (S.ym === cur) { S.prevM2 = m2; render(); } } catch (e) { S.prevM2 = null; } }
+  try { const m = hideGone(await backend.getMonthOnce(p)); S.prevM = m; render(); } catch (e) { S.prevM = null; }
+  if (S.meta.months.includes(p2)) { try { const m2 = hideGone(await backend.getMonthOnce(p2)); if (S.ym === cur) { S.prevM2 = m2; render(); } } catch (e) { S.prevM2 = null; } }
   else S.prevM2 = null;
 }
 function startApp(role){
