@@ -50,6 +50,7 @@ const fbApp = initializeApp({
 const auth = getAuth(fbApp);
 const db = getFirestore(fbApp);
 const KARTE_EMAIL = "karte@x8sales.app";
+const GONE_NAMES = ['やまと', 'れん', 'やみ'];   // SALES と同じ。アプリから外す人
 const WORKS = ['A出勤', 'B出勤', '遅刻'];
 const WEEK = '月火水木金土日';
 
@@ -126,6 +127,14 @@ async function loadAll() {
     months.sort((a, b) => (a.ym < b.ym ? -1 : 1));
     const emps = new Map();
     months.forEach(M => (M.employees || []).forEach(e => { if (!emps.has(e.id)) emps.set(e.id, e); }));
+    // SALES の名簿（管理画面の「従業員の追加・削除」）に合わせる。読めなければ、月のデータだけで出す
+    let roster = { removed: [], added: [] };
+    try { const r = await getDoc(doc(db, 'meta', 'roster')); if (r.exists()) roster = { removed: r.data().removed || [], added: r.data().added || [] }; } catch (e) {}
+    const gone = GONE_NAMES.concat(roster.removed);
+    [...emps.keys()].forEach(k => { if (gone.includes(emps.get(k).name)) emps.delete(k); });
+    (roster.added || []).forEach(a => {
+      if (!gone.includes(a.name) && ![...emps.values()].some(x => x.name === a.name)) emps.set(hexOf(a.name), { id: hexOf(a.name), name: a.name, kind: a.kind || 'cast' });
+    });
     DATA = { months, emps };
     listView();
   } catch (e) {
