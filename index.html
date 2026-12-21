@@ -1197,13 +1197,15 @@ function selectMonth(ym){
 const GONE_NAMES = ['やまと', 'れん', 'やみ', 'アイス', 'いおり', 'ウル', 'カウル', 'カルト', 'シオン', 'シユキ', 'ショウ', 'セナ', '重蔵', 'ミヤ', 'ユータ', 'ユキネ', 'ユキオ', 'ヨシツネ', 'ラノ', 'リト', 'ワカ'];   // アプリから消す人（ランキング・従業員一覧・出勤表など。Excelには残る）
 let ROSTER = { removed: [], added: [] };   // 名簿（管理画面の「従業員の追加・削除」で変える。meta/roster に保存）
 // 一覧から外す人＝コードの GONE_NAMES ＋ 名簿で削除した人。名簿で足した人は一覧に入れる（数字は出ない）
+// 名前を比べるときは、ひらがな・カタカナの違いを無視する（外す名前の書き方が、データと違っても外れるように）
+const kanaKey = (x) => String(x == null ? '' : x).normalize('NFKC').replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).trim();
 const RAW_EMP = new WeakMap();   // 読み込んだままの従業員一覧（戻せるように、絞る前の一覧を覚えておく）
 const hideGone = (M) => {
   if (M && Array.isArray(M.employees)) {
     if (!RAW_EMP.has(M)) RAW_EMP.set(M, M.employees.slice());
-    const gone = GONE_NAMES.concat(ROSTER.removed || []);
-    M.employees = RAW_EMP.get(M).filter(e => gone.indexOf(e.name) < 0);
-    (ROSTER.added || []).forEach(a => { if (gone.indexOf(a.name) < 0 && !M.employees.some(e => e.name === a.name)) M.employees.push({ id: hexOf(a.name), name: a.name, kind: a.kind || 'cast' }); });
+    const gone = GONE_NAMES.concat(ROSTER.removed || []).map(kanaKey);
+    M.employees = RAW_EMP.get(M).filter(e => gone.indexOf(kanaKey(e.name)) < 0);
+    (ROSTER.added || []).forEach(a => { if (gone.indexOf(kanaKey(a.name)) < 0 && !M.employees.some(e => kanaKey(e.name) === kanaKey(a.name))) M.employees.push({ id: hexOf(a.name), name: a.name, kind: a.kind || 'cast' }); });
   }
   return M;
 };
