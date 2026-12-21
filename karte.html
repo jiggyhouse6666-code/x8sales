@@ -26,6 +26,9 @@ td,th{padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.06);text-align:r
 th{color:var(--dim);font-weight:500}
 th:first-child,td:first-child{text-align:left}
 b,strong{color:var(--gold);font-weight:600}
+h3{font-size:14px;color:var(--gold);margin:14px 0 4px;font-weight:600}
+textarea{width:100%;min-height:140px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;margin:6px 0;box-sizing:border-box}
+.fld{white-space:pre-wrap;margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -33,7 +36,7 @@ b,strong{color:var(--gold);font-weight:600}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import {getFirestore,collection,getDocs,query,where} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import {getFirestore,collection,getDocs,query,where,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const fbApp = initializeApp({
   apiKey: "AIzaSyBMkuBSZ75otzTCNT2fdFsxcHaTGk86Lz4",
@@ -56,6 +59,40 @@ const hexOf = name => {
   for (let i = 0; i < s.length; i++) h += s.charCodeAt(i).toString(16).padStart(4, '0');
   return h;
 };
+// 話した内容を項目に分けるための決まり。上から順に、言葉が合うかを見る（その他は最後）
+const FIELDS = [
+  { key: '性格', label: '性格傾向', kw: ['性格', 'おとなしい', '明る', '真面目', '落ち着', '負けず嫌い', '素直'] },
+  { key: '長所', label: '長所', kw: ['長所', '強み', '上手', '良い', 'いい所', '伸び', '丁寧', '接客'] },
+  { key: '短所', label: '短所', kw: ['短所', '弱み', '苦手', '足りない', 'ミス', '遅刻'] },
+  { key: '会話', label: '会話・話し方', kw: ['会話', '話し方', '喋', 'トーク'] },
+  { key: '目標', label: '本人の目標', kw: ['目標', '夢', '将来', 'なりたい'] },
+  { key: '面談', label: '面談メモ', kw: ['面談', '相談', '次回', '今後'] },
+  { key: '教育', label: '教育メモ', kw: ['教育', '指導', '研修', '練習', '改善'] },
+  { key: '注意', label: '注意・トラブル', kw: ['トラブル', '注意', '揉', 'クレーム', '警告'] },
+  { key: 'その他', label: 'その他', kw: [] }
+];
+const MATCH_ORDER = ['注意', '面談', '教育', '目標', '会話', '短所', '長所', '性格'].map(k => FIELDS.find(f => f.key === k));
+// 話した文章を項目ごとに分ける。「長所：〜」や「【目標】〜」の見出しは、その行の文だけに効く。
+// 見出しのない文は、言葉（キーワード）で決める。どれも合わなければ「その他」。
+function splitText(text) {
+  const out = {}; FIELDS.forEach(f => out[f.key] = []);
+  const toSentences = x => x.split(/(?<=[。！？!?])/).map(v => v.trim()).filter(Boolean);
+  String(text || '').split(/\r?\n/).forEach(line => {
+    const t = line.trim();
+    if (!t) return;
+    const lab = t.match(/^[【\[]\s*([^】\]]{1,12}?)\s*[】\]]\s*(.*)$/) || t.match(/^([^:：]{1,12}?)\s*[:：]\s*(.*)$/);
+    if (lab) {
+      const f = FIELDS.find(x => x.label === lab[1].trim() || x.key === lab[1].trim());
+      if (f) { toSentences(lab[2]).forEach(sen => out[f.key].push(sen)); return; }
+    }
+    toSentences(t).forEach(sen => {
+      const f = MATCH_ORDER.find(x => x.kw.some(k => sen.includes(k))) || FIELDS[FIELDS.length - 1];
+      out[f.key].push(sen);
+    });
+  });
+  const res = {}; FIELDS.forEach(f => res[f.key] = out[f.key].join('\n'));
+  return res;
+}
 const yen = n => Number(n || 0).toLocaleString('ja-JP');
 const app = document.getElementById('app');
 let DATA = null; // {months: [...], emps: Map(id -> employee)}
@@ -161,12 +198,43 @@ async function karteView(id) {
           : esc((c && c.t) || '-')}</div>`).join('')}</div>`).join('')
     : '<div class="card muted">シフトはまだありません</div>';
 
+  const kref = doc(db, 'karte', hex);
+  let saved = {};
+  try { const sn = await getDoc(kref); if (sn.exists()) saved = sn.data().fields || {}; } catch (err) {}
+
+  const karteHtml = FIELDS.map(f => `<h3>${esc(f.label)}</h3><div class="fld">${saved[f.key] ? esc(saved[f.key]) : '<span class="muted">まだありません</span>'}</div>`).join('');
+
   document.getElementById('body').innerHTML = `
+    <div class="card"><h2>カルテ</h2>${karteHtml}</div>
+    <div class="card"><h2>話した内容を取り込む</h2>
+      <div class="muted">話した文章を貼ってください。「長所：」のような見出しがあれば、その項目に入ります。</div>
+      <textarea id="src" placeholder="ここに話した内容を貼る"></textarea>
+      <button id="split">項目に振り分ける</button>
+      <div id="pv"></div>
+    </div>
     <div class="card"><h3>月別の売上</h3><div style="overflow-x:auto"><table>
       <tr><th>月</th><th>小計</th><th>総売</th><th>指名</th><th>同伴</th><th>新規</th><th>出勤</th></tr>
       ${salesRows || '<tr><td colspan="7">データなし</td></tr>'}
     </table></div></div>
     <h3>シフト</h3>${shiftHtml}`;
+
+  document.getElementById('split').onclick = () => {
+    const r = splitText(document.getElementById('src').value);
+    document.getElementById('pv').innerHTML = `<h3>振り分け結果（直せます）</h3>` + FIELDS.map(f =>
+      `<h3>${esc(f.label)}</h3><textarea id="pv_${f.key}">${esc(r[f.key])}</textarea>`).join('') +
+      `<button id="save">カルテに保存する（今の内容に追加）</button>`;
+    document.getElementById('save').onclick = async () => {
+      const next = Object.assign({}, saved);
+      FIELDS.forEach(f => {
+        const v = (document.getElementById('pv_' + f.key).value || '').trim();
+        if (v) next[f.key] = next[f.key] ? next[f.key] + '\n' + v : v;
+      });
+      try {
+        await setDoc(kref, { name: e.name, fields: next, updatedAt: serverTimestamp() });
+        karteView(id);
+      } catch (err) { alert('保存できませんでした: ' + (err.message || err)); }
+    };
+  };
 }
 </script>
 </body>
