@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261217181500">
+<meta name="app-ver" content="20261222054500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -320,7 +320,7 @@ label.chk input{width:20px; height:20px; margin-top:2px;}
         var hc = null, lc = null, ec = null;
         for (var c0 = 1; c0 <= maxCol; c0++) { var v0 = str(val(ws, hr, c0)); if (v0 === '名前' && hc === null) hc = c0; else if (v0 === '遅出勤') lc = c0; else if (v0 === '早帰り') ec = c0; }
         if (hc !== null && lc !== null && ec !== null) {
-          for (var lr = hr + 1; lr <= hr + 45; lr++) {
+          for (var lr = hr + 1; lr <= hr + 42; lr++) {   // 下の「集計用」(SNS初回の組数・人数・ボーナス)の行は読まない（hr+43から別の表）
             for (var k0 = 0; k0 <= 1; k0++) {   // Excelの集計は名前の列が2列(名前と、その隣)ぶん見ている
               var ln = cleanName(val(ws, lr, hc + k0)); if (!ln || ln === '0') continue;
               var lv = num(val(ws, lr, lc + k0)), ev = num(val(ws, lr, ec + k0));
