@@ -1194,7 +1194,7 @@ function selectMonth(ym){
     unsubPrivPrev = backend.subPriv(prevYm(ym), S.hex, (P) => { S.privPrev = P; render(); }, () => {});
   }
 }
-const GONE_NAMES = ['やまと', 'れん', 'やみ'];   // アプリから消す人（ランキング・従業員一覧・出勤表など。Excelには残る）
+const GONE_NAMES = ['やまと', 'れん', 'やみ', 'アイス', 'いおり', 'ウル', 'カウル', 'カルト', 'シオン', 'シユキ', 'ショウ', 'セナ', '重蔵', 'ミヤ', 'ユータ', 'ユキネ', 'ユキオ', 'ヨシツネ', 'ラノ', 'リト', 'ワカ'];   // アプリから消す人（ランキング・従業員一覧・出勤表など。Excelには残る）
 let ROSTER = { removed: [], added: [] };   // 名簿（管理画面の「従業員の追加・削除」で変える。meta/roster に保存）
 // 一覧から外す人＝コードの GONE_NAMES ＋ 名簿で削除した人。名簿で足した人は一覧に入れる（数字は出ない）
 const RAW_EMP = new WeakMap();   // 読み込んだままの従業員一覧（戻せるように、絞る前の一覧を覚えておく）
