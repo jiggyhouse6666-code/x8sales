@@ -26,6 +26,7 @@ td,th{padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.06);text-align:r
 th{color:var(--dim);font-weight:500}
 th:first-child,td:first-child{text-align:left}
 b,strong{color:var(--gold);font-weight:600}
+select{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;margin:4px 0 8px;font-family:inherit}
 h3{font-size:14px;color:var(--gold);margin:14px 0 4px;font-weight:600}
 textarea{width:100%;min-height:140px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;margin:6px 0;box-sizing:border-box}
 .fld{white-space:pre-wrap;margin:0 0 6px}
@@ -199,13 +200,36 @@ async function karteView(id) {
     : '<div class="card muted">シフトはまだありません</div>';
 
   const kref = doc(db, 'karte', hex);
-  let saved = {};
-  try { const sn = await getDoc(kref); if (sn.exists()) saved = sn.data().fields || {}; } catch (err) {}
+  let saved = {}, evals = [];
+  try { const sn = await getDoc(kref); if (sn.exists()) { saved = sn.data().fields || {}; evals = sn.data().evals || []; } } catch (err) {}
 
   const karteHtml = FIELDS.map(f => `<h3>${esc(f.label)}</h3><div class="fld">${saved[f.key] ? esc(saved[f.key]) : '<span class="muted">まだありません</span>'}</div>`).join('');
 
+  // 営業能力評価（仕様書 4-3）。1〜5段階。評価は日付つきで残し、前回との差を出す
+  const ABIL = ['第一印象','接客力','会話力','聞く力','場の盛り上げ力','営業力','LINE営業力','SNS営業力','新規接客力','リピート獲得力','指名獲得力','客単価向上力','クロージング力','チームワーク','主体性','自己管理','時間管理','後輩指導力','責任感'];
+  const SC = ['', '1 要指導', '2 改善が必要', '3 標準', '4 優秀', '5 非常に優秀'];
+  const lastEv = evals[evals.length - 1], prevEv = evals[evals.length - 2];
+  const abRows = ABIL.map(k => {
+    const a = lastEv && lastEv.scores ? lastEv.scores[k] : null, b = prevEv && prevEv.scores ? prevEv.scores[k] : null;
+    const d = a && b ? (a > b ? '▲' : a < b ? '▼' : '＝') : '';
+    return `<tr><td>${esc(k)}</td><td>${a || '-'}</td><td>${b || '-'}</td><td>${d}</td></tr>`;
+  }).join('');
+  const evHist = evals.slice().reverse().map(ev => `<div class="card"><b>${esc(ev.date || '')}</b> 評価者: ${esc(ev.evaluator || '')}
+      ${ev.reason ? `<div class="fld">理由: ${esc(ev.reason)}</div>` : ''}${ev.comment ? `<div class="fld muted">改善コメント: ${esc(ev.comment)}</div>` : ''}</div>`).join('');
+  const abilityCard = `<div class="card"><h2>営業能力評価</h2>
+      ${evals.length ? `<div style="overflow-x:auto"><table><tr><th>項目</th><th>最新</th><th>前回</th><th>差</th></tr>${abRows}</table></div>` : '<div class="muted">まだ評価はありません</div>'}
+      <h3>新しく評価する</h3>
+      ${ABIL.map((k, i) => `<h3>${esc(k)}</h3><select id="ab_${i}"><option value="">未評価</option>${[1,2,3,4,5].map(n => `<option value="${n}">${SC[n]}</option>`).join('')}</select>`).join('')}
+      <h3>評価者</h3><input id="ev_by" placeholder="評価者の名前">
+      <h3>評価の理由</h3><textarea id="ev_reason" style="min-height:70px"></textarea>
+      <h3>改善コメント</h3><textarea id="ev_comment" style="min-height:70px"></textarea>
+      <button id="evsave">評価を保存する</button>
+      ${evals.length ? `<h3>評価の履歴</h3>${evHist}` : ''}
+    </div>`;
+
   document.getElementById('body').innerHTML = `
     <div class="card"><h2>カルテ</h2>${karteHtml}</div>
+    ${abilityCard}
     <div class="card"><h2>話した内容を取り込む</h2>
       <div class="muted">話した文章を貼ってください。「長所：」のような見出しがあれば、その項目に入ります。</div>
       <textarea id="src" placeholder="ここに話した内容を貼る"></textarea>
@@ -218,6 +242,22 @@ async function karteView(id) {
     </table></div></div>
     <h3>シフト</h3>${shiftHtml}`;
 
+  document.getElementById('evsave').onclick = async () => {
+    const evaluator = (document.getElementById('ev_by').value || '').trim();
+    if (!evaluator) { alert('評価者の名前を入れてください'); return; }
+    const scores = {};
+    ABIL.forEach((k, i) => { const v = document.getElementById('ab_' + i).value; if (v) scores[k] = Number(v); });
+    if (!Object.keys(scores).length) { alert('評価を一つ以上選んでください'); return; }
+    const ev = {
+      date: new Date().toLocaleDateString('sv-SE'), evaluator, scores,
+      reason: document.getElementById('ev_reason').value.trim(),
+      comment: document.getElementById('ev_comment').value.trim()
+    };
+    try {
+      await setDoc(kref, { name: e.name, evals: [...evals, ev], updatedAt: serverTimestamp() }, { merge: true });
+      karteView(id);
+    } catch (err) { alert('保存できませんでした: ' + (err.message || err)); }
+  };
   document.getElementById('split').onclick = () => {
     const r = splitText(document.getElementById('src').value);
     document.getElementById('pv').innerHTML = `<h3>振り分け結果（直せます）</h3>` + FIELDS.map(f =>
@@ -230,7 +270,7 @@ async function karteView(id) {
         if (v) next[f.key] = next[f.key] ? next[f.key] + '\n' + v : v;
       });
       try {
-        await setDoc(kref, { name: e.name, fields: next, updatedAt: serverTimestamp() });
+        await setDoc(kref, { name: e.name, fields: next, updatedAt: serverTimestamp() }, { merge: true });
         karteView(id);
       } catch (err) { alert('保存できませんでした: ' + (err.message || err)); }
     };
