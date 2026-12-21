@@ -16,6 +16,13 @@ input::placeholder{color:var(--dim)}
 button{background:linear-gradient(180deg,#e9c97f,#c99a3e);color:#2a1c00;font-weight:700;border:none}
 button.ghost{background:transparent;color:var(--gold);border:1px solid var(--line);font-weight:500}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.hero{text-align:center;padding:18px 4px 10px;margin:0 -16px 8px;background:radial-gradient(circle at top,rgba(230,195,120,.22),transparent 65%)}
+.hero .brand{font-size:34px;letter-spacing:4px}
+.hero-t{font-size:15px;color:var(--text);letter-spacing:6px;margin:2px 0 6px}
+button.emp2{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;text-align:left;font-weight:500}
+.av{width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:linear-gradient(135deg,#f0d990,#c99a3e);color:#2a1c00;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px}
+.nm2{font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:11px;color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap}
 .card h2,h1,h2{font-size:16px;color:var(--gold);margin:0 0 10px;letter-spacing:.5px;font-weight:600}
 .brand{font-family:'Oswald',sans-serif;font-weight:700;letter-spacing:2px;color:var(--gold);font-size:20px}
 .emp{padding:12px 4px;border-bottom:1px solid rgba(255,255,255,.06);display:block;width:100%;background:transparent;color:var(--text);text-align:left;margin:0;border-radius:0;font-weight:500}
@@ -146,17 +153,25 @@ async function loadAll() {
 
 function listView() {
   const list = [...DATA.emps.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
-  app.innerHTML = `<div class="card"><input id="q" placeholder="名前で検索">
-    <div class="muted">${list.length}人 / ${DATA.months.length}ヶ月分</div></div>
-    <div class="card" style="padding:0" id="ls"></div>
-    <button id="out" style="background:#888">ログアウト</button>`;
+  app.innerHTML = `<div class="hero">
+      <div class="brand">X8</div>
+      <div class="hero-t">カルテ</div>
+      <div class="muted">${list.length}人 ・ ${DATA.months.length}ヶ月分のデータ</div>
+    </div>
+    <input id="q" placeholder="名前で検索">
+    <div id="ls"></div>
+    <button id="out" class="ghost">ログアウト</button>`;
   const draw = () => {
     const q = document.getElementById('q').value.trim();
     document.getElementById('ls').innerHTML = list
       .filter(e => !q || e.name.includes(q))
-      .map(e => `<button class="emp" data-id="${esc(e.id)}">${esc(e.name)} <span class="muted">${esc(e.kind || '')}</span></button>`)
+      .map(e => `<button class="emp2" data-id="${esc(e.id)}">
+          <span class="av">${esc(e.name.charAt(0))}</span>
+          <span class="nm2">${esc(e.name)}</span>
+          <span class="tag">${e.kind === 'ops' ? '運営' : 'キャスト'}</span>
+        </button>`)
       .join('');
-    document.querySelectorAll('.emp').forEach(b => b.onclick = () => karteView(b.dataset.id));
+    document.querySelectorAll('.emp2').forEach(b => b.onclick = () => karteView(b.dataset.id));
   };
   document.getElementById('q').oninput = draw;
   draw();
