@@ -228,7 +228,7 @@ async function karteView(id) {
   let saved = {}, evals = [];
   try { const sn = await getDoc(kref); if (sn.exists()) { saved = sn.data().fields || {}; evals = sn.data().evals || []; } } catch (err) {}
 
-  const karteHtml = FIELDS.map(f => `<h3>${esc(f.label)}</h3><div class="fld">${saved[f.key] ? esc(saved[f.key]) : '<span class="muted">まだありません</span>'}</div>`).join('');
+  const karteHtml = FIELDS.map(f => `<h3>${esc(f.label)} <button class="ghost" data-edit="${f.key}" style="width:auto;display:inline-block;padding:4px 10px;margin:0 0 0 6px;font-size:12px">直す</button></h3><div class="fld" id="fld_${f.key}">${saved[f.key] ? esc(saved[f.key]) : '<span class="muted">まだありません</span>'}</div>`).join('');
 
   // 営業能力評価（仕様書 4-3）。1〜5段階。評価は日付つきで残し、前回との差を出す
   const ABIL = ['第一印象','接客力','会話力','聞く力','場の盛り上げ力','営業力','LINE営業力','SNS営業力','新規接客力','リピート獲得力','指名獲得力','客単価向上力','クロージング力','チームワーク','主体性','自己管理','時間管理','後輩指導力','責任感'];
@@ -239,8 +239,9 @@ async function karteView(id) {
     const d = a && b ? (a > b ? '▲' : a < b ? '▼' : '＝') : '';
     return `<tr><td>${esc(k)}</td><td>${a || '-'}</td><td>${b || '-'}</td><td>${d}</td></tr>`;
   }).join('');
-  const evHist = evals.slice().reverse().map(ev => `<div class="card"><b>${esc(ev.date || '')}</b> 評価者: ${esc(ev.evaluator || '')}
-      ${ev.reason ? `<div class="fld">理由: ${esc(ev.reason)}</div>` : ''}${ev.comment ? `<div class="fld muted">改善コメント: ${esc(ev.comment)}</div>` : ''}</div>`).join('');
+  const evHist = evals.map((ev, i) => ({ ev, i })).reverse().map(({ ev, i }) => `<div class="card"><b>${esc(ev.date || '')}</b> 評価者: ${esc(ev.evaluator || '')}
+      ${ev.reason ? `<div class="fld">理由: ${esc(ev.reason)}</div>` : ''}${ev.comment ? `<div class="fld muted">改善コメント: ${esc(ev.comment)}</div>` : ''}
+      <button class="ghost" data-evdel="${i}" style="width:auto;display:inline-block;padding:4px 10px;font-size:12px">この評価を消す</button></div>`).join('');
   const abilityCard = `<div class="card"><h2>営業能力評価</h2>
       ${evals.length ? `<div style="overflow-x:auto"><table><tr><th>項目</th><th>最新</th><th>前回</th><th>差</th></tr>${abRows}</table></div>` : '<div class="muted">まだ評価はありません</div>'}
       <h3>新しく評価する</h3>
@@ -267,6 +268,29 @@ async function karteView(id) {
     </table></div></div>
     <h3>シフト</h3>${shiftHtml}`;
 
+  // 取り込んだ項目を直す（その項目だけ書き換える）
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+    const key = b.dataset.edit;
+    document.getElementById('fld_' + key).innerHTML = `<textarea id="ed_${key}" style="min-height:90px">${esc(saved[key] || '')}</textarea>
+      <button id="es_${key}">保存する</button><button class="ghost" id="ec_${key}">やめる</button>`;
+    document.getElementById('ec_' + key).onclick = () => karteView(id);
+    document.getElementById('es_' + key).onclick = async () => {
+      const v = document.getElementById('ed_' + key).value.trim();
+      try {
+        await setDoc(kref, { name: e.name, fields: { [key]: v }, updatedAt: serverTimestamp() }, { merge: true });
+        karteView(id);
+      } catch (err) { alert('保存できませんでした: ' + (err.message || err)); }
+    };
+  });
+  // 評価を消す（確認のあとで、その評価だけ外す）
+  document.querySelectorAll('[data-evdel]').forEach(b => b.onclick = async () => {
+    const idx = Number(b.dataset.evdel);
+    if (!confirm('この評価を消します。よろしいですか？')) return;
+    try {
+      await setDoc(kref, { evals: evals.filter((_, k) => k !== idx), updatedAt: serverTimestamp() }, { merge: true });
+      karteView(id);
+    } catch (err) { alert('消せませんでした: ' + (err.message || err)); }
+  });
   document.getElementById('evsave').onclick = async () => {
     const evaluator = (document.getElementById('ev_by').value || '').trim();
     if (!evaluator) { alert('評価者の名前を入れてください'); return; }
