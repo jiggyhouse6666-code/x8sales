@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261224191500">
+<meta name="app-ver" content="20261224192000">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -2587,6 +2587,10 @@ function viewAdmin0(){
   if (S.role !== 'admin') return '<div class="empty">管理者のみ使えます</div>';
   const imp = S.imp;
   return `
+  <div class="card"><h2>カルテ</h2>
+    <div class="note" style="margin-top:0">キャストのカルテを開きます。</div>
+    <a class="btn" href="karte.html" style="display:block;text-align:center;text-decoration:none">カルテを開く</a>
+  </div>
   <div class="card"><h2>月次レポート（PDF）</h2>
     <div class="note" style="margin-top:0">いま表示している${S.ym ? ymLabel(S.ym) : ''}と、その前月の数字を比べたレポートをPDFで作ります。</div>
     <button class="btn" data-a="reportpdf" style="margin-top:10px">${S.ym ? ymLabel(S.ym) : ''}のレポートをPDFにする</button>
@@ -2602,10 +2606,6 @@ function viewAdmin0(){
     <input type="file" id="efile" accept=".xlsx,.xls,.json" multiple style="display:none">
     <button class="btn" data-a="pickextra">Excelファイルを選ぶ</button>
     ${S.ex ? exView(S.ex) : ''}
-  </div>
-  <div class="card"><h2>カルテ</h2>
-    <div class="note" style="margin-top:0">キャストのカルテを開きます。</div>
-    <a class="btn" href="karte.html" style="display:block;text-align:center;text-decoration:none">カルテを開く</a>
   </div>
   <div class="card"><h2>運営の報酬条件</h2>
     <div class="note" style="margin-top:0">${Object.keys(OPS_TERMS).join('・')} の報酬条件（月給・役職手当・店売りバックなど）を、それぞれの個人ページに出します。管理者は個人タブで全員分見られます。</div>
