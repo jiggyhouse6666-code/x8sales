@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261224150500">
+<meta name="app-ver" content="20261224152500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -1554,12 +1554,13 @@ const hFmt = (h) => (Math.round(h * 100) / 100) + '時間';
 function attendanceCard(M, e, rec){
   const days = dayList(M); const [y, mo] = M.ym.split('-').map(Number); const first = new Date(y, mo - 1, 1).getDay(); const N = M.daysInMonth;
   const cnt = {}; let work = 0;
+  const clo = ((typeof SH_CAL0 !== 'undefined' && SH_CAL0[M.ym]) || {}).closed || [];   // 営業カレンダーの店休日
   const att = (dd) => { const r = rowOf(e, dd); return r ? (r[8] || '') : null; };
-  days.forEach(dd => { const a = att(dd); if (a) { cnt[a] = (cnt[a] || 0) + 1; if (/出勤|遅刻/.test(a)) work++; } });
+  days.forEach(dd => { const a = att(dd); if (a && !(a === '休み' && clo.includes(Number(dd)))) { cnt[a] = (cnt[a] || 0) + 1; if (/出勤|遅刻/.test(a)) work++; } });
   let cells = '';
   for (let i = 0; i < first; i++) cells += '<div></div>';
   for (let i = 1; i <= N; i++) {
-    const dd = (i < 10 ? '0' : '') + i; const inData = !!M.days[dd]; const lastDD = Math.max.apply(null, Object.keys(M.days).map(Number).concat([0])); const a = inData ? att(dd) : null; const mk = a && (ATT_MARK[a] || [a.slice(0, 2), '#9b94a6']);
+    const dd = (i < 10 ? '0' : '') + i; const inData = !!M.days[dd]; const lastDD = Math.max.apply(null, Object.keys(M.days).map(Number).concat([0])); const a = inData ? att(dd) : null; const mk = (clo.includes(i) && (!a || a === '休み')) ? ['店休', '#6f6a7a'] : a && (ATT_MARK[a] || [a.slice(0, 2), '#9b94a6']);
     cells += `<div class="d ${inData ? 'has' : 'none'}"><b>${i}</b><span style="color:${mk ? mk[1] : '#5d576a'}">${mk ? mk[0] : (inData ? '—' : (i < lastDD ? '店休' : ''))}</span></div>`;
   }
   const line = (l, k, c) => cnt[k] ? `<div class="kpi"><div class="v" style="color:${c}">${cnt[k]}</div><div class="l">${l}</div></div>` : '';
@@ -2190,7 +2191,7 @@ const shWeekLabel = (ws, len) => { const L = len || shLen(); return shMD(shDate(
 function shDT(ms){ if (!ms) return '未設定'; const d = new Date(ms); return shMD(d) + '(' + '日月火水木金土'[d.getDay()] + ') ' + shPad(d.getHours()) + ':' + shPad(d.getMinutes()); }
 function shLocalVal(ms){ if (!ms) return ''; const d = new Date(ms); return shYmd(d) + 'T' + shPad(d.getHours()) + ':' + shPad(d.getMinutes()); }
 const shMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-const shCell = (c) => !c ? '—' : c.t === 'off' ? '休み' : c.t === 'paid' ? '有給' : c.s + '〜' + c.e;
+const shCell = (c) => !c ? '—' : c.t === 'off' ? '個休' : c.t === 'paid' ? '有給' : c.s + '〜' + c.e;
 const shBlank = (reg) => Array.from({ length: shLen() }, () => reg ? ({ t: 'work', s: '19:00', e: 'LAST' }) : ({ t: 'off', s: '', e: '' }));
 function shPhase(cfg, now){
   if (!cfg || !cfg.open || !cfg.submitDue || !cfg.editDue) return 'unset';
@@ -2202,12 +2203,12 @@ function shPhase(cfg, now){
 const SH_PHASE_TXT = { unset: '期限がまだ設定されていません', before: '提出の受付前です', open: '提出を受付中です', edit: '提出期限を過ぎました（修正のみ可能）', closed: '期限を過ぎました。変更が必要なときは、担当者（しん）に連絡してください' };
 
 /* ---- 営業カレンダー（店休日・イベント・個人休みの上限）。保存がなければ、ここの初期値を使う ---- */
-const SH_CAL0 = { '2026-12': { kind: 'cal', ym: '2026-12', personalOff: 3, closed: [1, 8, 15, 22], events: [
+const SH_CAL0 = { '2026-12': { kind: 'cal', ym: '2026-12', personalOff: 3, closed: [1, 8, 15, 22, 29], events: [
   { d: 5, t: 'お客様感謝祭', n: '' }, { d: 7, t: 'THE MATCH', n: '' }, { d: 14, t: 'THE MATCH', n: '' }, { d: 16, t: 'お客様感謝祭', n: '' },
   { d: 20, t: '春葵 るか PDバースデーイベント', n: 'ドレスコード 全身黒(パーカーなどでもおけ)' }, { d: 24, t: 'クリスマスイベント', n: 'クリスマスカラーの入った格好' }, { d: 29, t: '2026年年間締日', n: '' } ] } };
 const shYM = (d) => d.getFullYear() + '-' + shPad(d.getMonth() + 1);
 const shCurYM = () => shYM(shDate(shSt.week, Math.floor(shLen() / 2)));
-function shCal(ym){ const c = shSt.cal && shSt.cal[ym]; const x = (c && c.kind === 'cal') ? c : SH_CAL0[ym]; return x ? { personalOff: x.personalOff == null ? 3 : x.personalOff, closed: x.closed || [], events: x.events || [] } : null; }
+function shCal(ym){ const c = shSt.cal && shSt.cal[ym]; const x = (c && c.kind === 'cal') ? c : SH_CAL0[ym]; return x ? { personalOff: x.personalOff == null ? 3 : x.personalOff, closed: [...new Set([...(x.closed || []), ...((SH_CAL0[ym] || {}).closed || [])])].sort((p, q) => p - q), events: x.events || [] } : null; }   // 初期値の店休日(12/29など)は、保存済みの営業カレンダーに足りなくても入れる
 function shClosed(d){ const c = shCal(shYM(d)); return !!(c && c.closed.includes(d.getDate())); }
 function shEvent(d){ const c = shCal(shYM(d)); return c ? c.events.find(e => e.d === d.getDate()) || null : null; }
 function shMonthWeeks(ym){ const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5)); const out = []; let w = shYmd(shMonday(new Date(y, m - 1, 1))); const last = new Date(y, m, 0); while (shParse(w) <= last) { out.push(w); w = shAdd(w, 7); }
