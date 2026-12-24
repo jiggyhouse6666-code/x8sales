@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261222054500">
+<meta name="app-ver" content="20261224150500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -1972,7 +1972,7 @@ function rowOf(e, dd){
 }
 function privGross(P){ if (!P || !P.days) return null; let g = 0; Object.keys(P.days).forEach(dd => { g += (P.days[dd] && P.days[dd][1]) || 0; }); return g; }
 function canDetail(e){ return S.role === 'admin' || (S.role === 'member' && hexOf(e.name) === S.hex); }
-const ATT_MARK = { 'A出勤': ['A', 'var(--gold)'], 'B出勤': ['B', '#7fd1b9'], '遅刻': ['遅', '#e8b04a'], '当欠': ['欠', '#e0566b'], '無欠': ['欠', '#e0566b'], '欠勤': ['欠', '#e0566b'], '出欠': ['出欠', '#9b94a6'], '休み': ['休', '#6f6a7a'], '有給': ['有', '#8aa4ff'], 'メンバー': ['メ', '#9b94a6'] };
+const ATT_MARK = { 'A出勤': ['A', 'var(--gold)'], 'B出勤': ['B', '#7fd1b9'], '遅刻': ['遅', '#e8b04a'], '当欠': ['欠', '#e0566b'], '無欠': ['欠', '#e0566b'], '欠勤': ['欠', '#e0566b'], '出欠': ['出欠', '#9b94a6'], '休み': ['個休', '#6f6a7a'], '有給': ['有', '#8aa4ff'], 'メンバー': ['メ', '#9b94a6'] };
 // 勤務時間：A出勤=19:00〜、B出勤=20:00〜、終わりは26:00。遅出勤・早帰りは金額(600円=30分)から時間にもどす
 const WORK_END = 26, WORK_START = { 'A出勤': 19, 'B出勤': 20 }, LATE_YEN_PER_30 = 600;
 // その日の勤務：Excelの日別の「遅出勤」「早帰り」金額は、いつも30分＝600円（金額÷1,200＝時間）
@@ -2022,8 +2022,8 @@ function attendanceCard(M, e, rec){
   let cells = '';
   for (let i = 0; i < first; i++) cells += '<div></div>';
   for (let i = 1; i <= N; i++) {
-    const dd = (i < 10 ? '0' : '') + i; const inData = !!M.days[dd]; const a = inData ? att(dd) : null; const mk = a && (ATT_MARK[a] || [a.slice(0, 2), '#9b94a6']);
-    cells += `<div class="d ${inData ? 'has' : 'none'}"><b>${i}</b><span style="color:${mk ? mk[1] : '#5d576a'}">${mk ? mk[0] : (inData ? '—' : '')}</span></div>`;
+    const dd = (i < 10 ? '0' : '') + i; const inData = !!M.days[dd]; const lastDD = Math.max.apply(null, Object.keys(M.days).map(Number).concat([0])); const a = inData ? att(dd) : null; const mk = a && (ATT_MARK[a] || [a.slice(0, 2), '#9b94a6']);
+    cells += `<div class="d ${inData ? 'has' : 'none'}"><b>${i}</b><span style="color:${mk ? mk[1] : '#5d576a'}">${mk ? mk[0] : (inData ? '—' : (i < lastDD ? '店休' : ''))}</span></div>`;
   }
   const line = (l, k, c) => cnt[k] ? `<div class="kpi"><div class="v" style="color:${c}">${cnt[k]}</div><div class="l">${l}</div></div>` : '';
   const late = cnt['遅刻'] || 0, absent = (cnt['当欠'] || 0) + (cnt['無欠'] || 0) + (cnt['欠勤'] || 0), off = (cnt['休み'] || 0) + (cnt['有給'] || 0);
@@ -2034,7 +2034,7 @@ function attendanceCard(M, e, rec){
       <div class="kpi"><div class="v" style="color:${absent ? '#e0566b' : 'inherit'}">${absent}</div><div class="l">欠勤（当欠など）</div></div>
       <div class="kpi"><div class="v">${cnt['A出勤'] || 0}</div><div class="l">A出勤</div></div>
       <div class="kpi"><div class="v">${cnt['B出勤'] || 0}</div><div class="l">B出勤</div></div>
-      <div class="kpi"><div class="v">${off}</div><div class="l">休み・有給</div></div>
+      <div class="kpi"><div class="v">${off}</div><div class="l">個人休み・有給</div></div>
     </div>
     ${(() => { const w = workHours(cnt, rec);
       const dw = days.map(dd => ({ dd, w: dayWork(rowOf(e, dd), e, dd) })).filter(x => x.w);
@@ -2050,7 +2050,7 @@ function attendanceCard(M, e, rec){
       <div class="kpi"><div class="v">${w.known ? hFmt(w.early) : '—'}</div><div class="l">早帰り</div></div>
     </div>${list}`; })()}
     <div class="cal" style="margin-top:14px">${'日月火水木金土'.split('').map(w => `<div class="dw">${w}</div>`).join('')}${cells}</div>
-    <div class="note">A=A出勤　B=B出勤　遅=遅刻　欠=当欠など　休=休み　有=有給　「—」は記録なし。Excelの「出勤」の列の記録です。営業していない日は薄く表示しています。</div>
+    <div class="note">A=A出勤　B=B出勤　遅=遅刻　欠=当欠など　個休=個人休み（店休以外の休み）　有=有給　店休=お店の休み（営業日のデータがない日）　「—」は記録なし。Excelの「出勤」の列の記録です。</div>
   </div>`;
 }
 function mdOf(d){ return d ? Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) : ''; }
