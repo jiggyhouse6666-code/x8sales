@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261224152500">
+<meta name="app-ver" content="20261224153500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -548,6 +548,9 @@ label.chk input{width:20px; height:20px; margin-top:2px;}
       }
       var p = parseDaySheet(ws, dd, report.errors);
       if (!p) continue;
+      // 手で有給にする日（Excelの区分が何でも、この人のこの日は有給にする）
+      var yFix = ({ '2026-12-19': ['はいる'] })[ym + '-' + dd];
+      if (yFix) p.rows.forEach(function (x) { if (yFix.indexOf(x.name) >= 0) x.att = '有給'; });
       if (isEmptyDay(p.rows)) { report.emptyDays.push(dd); continue; }
 
       var day = { rows: {}, store: {}, hidden: {} };
@@ -3212,7 +3215,7 @@ async function shOut(kind, btn){
 
 /* ---- 役職・THE MATCH（個人ページ） ---- */
 const XM_ROLE = { 'るい': '社長', 'こうや': '統括', 'るか': 'Playing Director', 'りお': 'Super Visor', 'ふく': 'Lead Player', 'とむ': '副主任', 'ときな': '幹部補佐', 'かえで': '幹部補佐', 'あおい': '幹部補佐', 'かなた': 'AAD', 'めい': 'Legacy Player', 'れい': '幹部', 'ゆう': '幹部補佐', 'いぶ': '幹部補佐', 'はるの': 'VICE PLAYER' };
-const YUKYU = { '2026-12': {"るい":[2,["12/12"],1],"とむ":[2,[],2],"いぶ":[1,["12/4"],0],"ときな":[1,[],1],"とうや":[1,[],1],"れお":[1,["12/3"],0],"はいる":[1,[],1],"かえで":[1,[],1],"あおい":[1,[],1],"じん":[1,["12/12"],0]} };  // 有給 [付与日数,使用日,残り]（Excel「報酬詳細」の有給表より）
+const YUKYU = { '2026-12': {"るい":[2,["12/12"],1],"とむ":[2,[],2],"いぶ":[1,["12/4"],0],"ときな":[1,[],1],"とうや":[1,[],1],"れお":[1,["12/3"],0],"はいる":[1,["12/19"],0],"かえで":[1,[],1],"あおい":[1,[],1],"じん":[1,["12/12"],0]} };  // 有給 [付与日数,使用日,残り]（Excel「報酬詳細」の有給表より）
 const XM_RES = { '2026-12': {"るい":["LIMITED",6,96200,568400,664600,0],"りお":["LIMITED",4,0,1127100,1127100,25],"るか":["LIMITED",1,1018300,10543100,11561400,150],"こうや":["LIMITED",2,451100,1604900,2056000,75],"とむ":["PREMIER",1,414600,4648100,5062700,150],"ふく":["PREMIER",8,147300,46800,194100,0],"かなた":["PREMIER",10,0,24900,24900,0],"あおい":["PREMIER",9,0,128800,128800,0],"ときな":["ELITE",6,0,10000,10000,0],"いぶ":["ELITE",2,0,822200,822200,75],"かえで":["ELITE",4,0,39700,39700,25],"はいる":["ELITE",1,0,1892500,1892500,150],"れお":["RISING",1,85700,0,85700,150],"みかげ":["ROOKIE",3,0,85400,85400,30],"ひそか":["ROOKIE",2,0,87300,87300,75],"じん":["BEGINNING",1,500100,0,500100,150],"らいむ":["BEGINNING",2,105800,0,105800,75],"おとぎ":["BEGINNING",3,50100,0,50100,30]} };  // THE MATCH 2日間合計（12/7＋12/14）[階級,順位,12/7,12/14,合計,pt]
 const XM_CL = {"LIMITED":"レベルMAX","PREMIER":"レベル5","ELITE":"レベル4","RISING":"レベル3","ROOKIE":"レベル2","BEGINNING":"レベル1"};
 const XM_WIN = { '2026-12': {"るか":["LIMITED CLASS","レベルMAX"],"とむ":["PREMIER CLASS","レベル5"],"はいる":["ELITE CLASS","レベル4"],"れお":["RISING CLASS","レベル3"],"じん":["BEGINNING CLASS","レベル1"]} };
