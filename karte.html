@@ -87,14 +87,16 @@ const MATCH_ORDER = ['注意', '面談', '教育', '目標', '会話', '短所',
 function splitText(text) {
   const out = {}; FIELDS.forEach(f => out[f.key] = []);
   const toSentences = x => x.split(/(?<=[。！？!?])/).map(v => v.trim()).filter(Boolean);
+  let cur = null;   // 見出しだけの行（「【長所】」など）のあとは、次の見出しまで、その項目に入れる
   String(text || '').split(/\r?\n/).forEach(line => {
     const t = line.trim();
     if (!t) return;
     const lab = t.match(/^[【\[]\s*([^】\]]{1,12}?)\s*[】\]]\s*(.*)$/) || t.match(/^([^:：]{1,12}?)\s*[:：]\s*(.*)$/);
     if (lab) {
       const f = FIELDS.find(x => x.label === lab[1].trim() || x.key === lab[1].trim());
-      if (f) { toSentences(lab[2]).forEach(sen => out[f.key].push(sen)); return; }
+      if (f) { cur = lab[2].trim() ? null : f; toSentences(lab[2]).forEach(sen => out[f.key].push(sen)); return; }
     }
+    if (cur) { toSentences(t).forEach(sen => out[cur.key].push(sen)); return; }
     toSentences(t).forEach(sen => {
       const f = MATCH_ORDER.find(x => x.kw.some(k => sen.includes(k))) || FIELDS[FIELDS.length - 1];
       out[f.key].push(sen);
@@ -226,7 +228,8 @@ async function karteView(id) {
 
   const kref = doc(db, 'karte', hex);
   let saved = {}, evals = [];
-  try { const sn = await getDoc(kref); if (sn.exists()) { saved = sn.data().fields || {}; evals = sn.data().evals || []; } } catch (err) {}
+  let readErr = '';
+  try { const sn = await getDoc(kref); if (sn.exists()) { saved = sn.data().fields || {}; evals = sn.data().evals || []; } } catch (err) { readErr = (err && (err.code || err.message)) || String(err); }
 
   const karteHtml = FIELDS.map(f => `<h3>${esc(f.label)} <button class="ghost" data-edit="${f.key}" style="width:auto;display:inline-block;padding:4px 10px;margin:0 0 0 6px;font-size:12px">直す</button></h3><div class="fld" id="fld_${f.key}">${saved[f.key] ? esc(saved[f.key]) : '<span class="muted">まだありません</span>'}</div>`).join('');
 
@@ -254,6 +257,7 @@ async function karteView(id) {
     </div>`;
 
   document.getElementById('body').innerHTML = `
+    ${readErr ? `<div class="card err">保存したカルテを読めませんでした（${esc(readErr)}）。保存の権限（Firestoreのルール）が足りん可能性があります。</div>` : ''}
     <div class="card"><h2>カルテ</h2>${karteHtml}</div>
     ${abilityCard}
     <div class="card"><h2>話した内容を取り込む</h2>
