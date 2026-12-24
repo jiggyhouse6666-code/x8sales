@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261224230500">
+<meta name="app-ver" content="20261224231500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -2603,10 +2603,6 @@ function viewAdmin0(){
     <button class="btn" data-a="pickextra">Excelファイルを選ぶ</button>
     ${S.ex ? exView(S.ex) : ''}
   </div>
-  <div class="card"><h2>カルテ</h2>
-    <div class="note" style="margin-top:0">キャストのカルテを開きます。</div>
-    <a class="btn" href="karte.html" style="display:block;text-align:center;text-decoration:none">カルテを開く</a>
-  </div>
   <div class="card"><h2>運営の報酬条件</h2>
     <div class="note" style="margin-top:0">${Object.keys(OPS_TERMS).join('・')} の報酬条件（月給・役職手当・店売りバックなど）を、それぞれの個人ページに出します。管理者は個人タブで全員分見られます。</div>
     <button class="btn" data-a="pushterms">報酬条件を${Object.keys(OPS_TERMS).length}人に反映する</button>
@@ -2789,6 +2785,7 @@ function render(){
   if (S.role === 'admin' && !ME_MODE) tabs.push(['shift', '🗓', '出勤表']);
   if (ME_MODE && S.role === 'member' && shTabOk()) tabs.push(['shift', '🗓', '出勤表']);
   if (S.role === 'admin') tabs.push(['admin', '⚙️', '管理']);
+  if (S.role === 'admin' && !ME_MODE) tabs.push(['karte', '📋', 'カルテ']);
   if (ME_MODE) S.tab = ((canRank || canGrp) && S.tab === 'rank') ? 'rank' : (S.tab === 'shift' ? 'shift' : 'pers');
   if (!ME_MODE && S.role !== 'admin' && S.tab === 'shift') S.tab = 'home';
   if (S.role !== 'admin' && (S.tab === 'days' || S.tab === 'admin' || S.tab === 'staff')) S.tab = 'home';
@@ -3462,6 +3459,7 @@ document.addEventListener('change', async (ev) => {
 document.addEventListener('click', async (ev) => {
   const el = ev.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a;
+  if (a === 'tab' && el.dataset.t === 'karte') { location.href = 'karte.html'; return; }
   if (a === 'tab') { S.tab = el.dataset.t; if (S.tab === 'days') S.dayDetail = null; render(); window.scrollTo(0, 0); }
   else if (a === 'mprev' || a === 'mnext') { const ms = S.meta.months, i = ms.indexOf(S.ym) + (a === 'mnext' ? 1 : -1); if (ms[i]) { S.targetDraft = ''; selectMonth(ms[i]); } }
   else if (a === 'pickday') { S.dd = el.dataset.d; render(); }
