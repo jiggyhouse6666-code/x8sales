@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261224231500">
+<meta name="app-ver" content="20261225191500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -637,7 +637,7 @@ label.chk input{width:20px; height:20px; margin-top:2px;}
             var jd0 = parseJoinDate(tx);
             // 「本入店」だけの欄の下（や右）に日付が別の欄で書いてある場合も読む
             if (!jd0) {
-              var nb = [[r1 + 1, c1], [r1 + 2, c1], [r1, c1 + 1], [r1, c1 + 2]];
+              var nb = [[r1 + 1, c1], [r1 + 2, c1], [r1, c1 + 1], [r1, c1 + 2], [r1 - 1, c1]];   // 日付が「本入店」の上の欄にある書き方も読む
               for (var k1 = 0; k1 < nb.length && !jd0; k1++) {
                 var cv = val(w, nb[k1][0], nb[k1][1]);
                 if (typeof cv === 'number' && cv > 40000 && cv < 60000) { var dd0 = new Date(Math.round((cv - 25569) * 86400000)); jd0 = dd0.getUTCFullYear() + '-' + ('0' + (dd0.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + dd0.getUTCDate()).slice(-2); }
