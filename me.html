@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261225220500">
+<meta name="app-ver" content="20261225231500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -2206,12 +2206,12 @@ function shPhase(cfg, now){
 const SH_PHASE_TXT = { unset: '期限がまだ設定されていません', before: '提出の受付前です', open: '提出を受付中です', edit: '提出期限を過ぎました（修正のみ可能）', closed: '期限を過ぎました。変更が必要なときは、担当者（しん）に連絡してください' };
 
 /* ---- 営業カレンダー（店休日・イベント・個人休みの上限）。保存がなければ、ここの初期値を使う ---- */
-const SH_CAL0 = { '2026-12': { kind: 'cal', ym: '2026-12', personalOff: 3, closed: [1, 8, 15, 22, 29], events: [
+const SH_CAL0 = { '2026-12': { kind: 'cal', ym: '2026-12', personalOff: 3, closed: [1, 8, 15, 22], events: [
   { d: 5, t: 'お客様感謝祭', n: '' }, { d: 7, t: 'THE MATCH', n: '' }, { d: 14, t: 'THE MATCH', n: '' }, { d: 16, t: 'お客様感謝祭', n: '' },
   { d: 20, t: '春葵 るか PDバースデーイベント', n: 'ドレスコード 全身黒(パーカーなどでもおけ)' }, { d: 24, t: 'クリスマスイベント', n: 'クリスマスカラーの入った格好' }, { d: 29, t: '2026年年間締日', n: '' } ] } };
 const shYM = (d) => d.getFullYear() + '-' + shPad(d.getMonth() + 1);
 const shCurYM = () => shYM(shDate(shSt.week, Math.floor(shLen() / 2)));
-function shCal(ym){ const c = shSt.cal && shSt.cal[ym]; const x = (c && c.kind === 'cal') ? c : SH_CAL0[ym]; return x ? { personalOff: x.personalOff == null ? 3 : x.personalOff, closed: [...new Set([...(x.closed || []), ...((SH_CAL0[ym] || {}).closed || [])])].sort((p, q) => p - q), events: x.events || [] } : null; }   // 初期値の店休日(12/29など)は、保存済みの営業カレンダーに足りなくても入れる
+function shCal(ym){ const c = shSt.cal && shSt.cal[ym]; const x = (c && c.kind === 'cal') ? c : SH_CAL0[ym]; return x ? { personalOff: x.personalOff == null ? 3 : x.personalOff, closed: [...new Set([...(x.closed || []), ...((SH_CAL0[ym] || {}).closed || [])])].filter(d => !(x.events || []).concat((SH_CAL0[ym] || {}).events || []).some(e => e.d === d && /締/.test(e.t || ''))).sort((p, q) => p - q), events: x.events || [] } : null; }   // 初期値の店休日(12/29など)は、保存済みの営業カレンダーに足りなくても入れる
 function shClosed(d){ const c = shCal(shYM(d)); return !!(c && c.closed.includes(d.getDate())); }
 function shEvent(d){ const c = shCal(shYM(d)); return c ? c.events.find(e => e.d === d.getDate()) || null : null; }
 function shMonthWeeks(ym){ const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5)); const out = []; let w = shYmd(shMonday(new Date(y, m - 1, 1))); const last = new Date(y, m, 0); while (shParse(w) <= last) { out.push(w); w = shAdd(w, 7); }
@@ -2248,7 +2248,12 @@ function shParseCal(txt){
     if (/個人休み/.test(l)) { const m = l.match(/個人休み\s*(\d+)/); if (m) out.personalOff = Number(m[1]); return; }
     const ev = l.match(/^[・･•\-\s]*(\d{1,2})月(\d{1,2})日\s*[（(][^）)]*[）)]\s*(.*)$/);
     if (ev) { out.m = out.m || Number(ev[1]); out.events.push({ d: Number(ev[2]), t: ev[3].trim(), n: '' }); sec = 'e'; return; }
-    if (sec === 'c' && !/^※/.test(l)) { (l.match(/\d{1,2}(?=日)/g) || []).forEach(x => out.closed.push(Number(x))); return; }
+    if (sec === 'c' && !/^※/.test(l)) {
+      const sp = l.match(/(\d{1,2})日\s*が([^※]*締[^※]*)$/);   // 「29日が年間締め日」は店休ではなく、その日の予定
+      let body = l;
+      if (sp) { out.events.push({ d: Number(sp[1]), t: sp[2].trim(), n: '' }); body = l.slice(0, sp.index); }
+      (body.match(/\d{1,2}(?=日)/g) || []).forEach(x => out.closed.push(Number(x))); return;
+    }
     if (sec === 'e' && out.events.length) { const e = out.events[out.events.length - 1]; e.n = (e.n ? e.n + ' ' : '') + l; }
   });
   out.closed = [...new Set(out.closed)].filter(d => d >= 1 && d <= 31).sort((a, b) => a - b);
