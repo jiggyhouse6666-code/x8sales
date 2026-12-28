@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261228181500">
+<meta name="app-ver" content="20261228183800">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -1568,6 +1568,7 @@ function tyTeams(){
   const names = new Set(Object.keys(TY_SALES));
   const mm = ym => (S.M && S.M.ym === ym) ? S.M : (S.tyM && S.tyM[ym]);
   ['2026-11', '2026-12'].forEach(ym => { const M = mm(ym); if (M) M.employees.forEach(e => names.add(e.name)); });
+  const TY_HIDE = ['りん', 'はやて', 'かおる', 'なぎさ', 'たくま', 'れんと', 'せつな'];   // 年間売上に出さない人
   const OTH = 'その他（班なし）';
   const out = {}; ['るか班', 'こうや班', 'るい班'].forEach(t => { out[t] = { team: t, leader: TEAM_LEADER[t], rows: [] }; }); out[OTH] = { team: OTH, leader: '', rows: [] };
   const goneK = GONE_NAMES.concat(ROSTER.removed || []).map(kanaKey);
@@ -1575,7 +1576,7 @@ function tyTeams(){
   names.forEach(n => {
     let t = teams[hexOf(n)];
     if (!out[t] || t === OTH) {   // 班のない人も全員出す（辞めた人の一覧・運営は除く）
-      if (goneK.includes(kanaKey(n)) || STAFF_CARD_SKIP.indexOf(n) >= 0) return;
+      if (goneK.includes(kanaKey(n)) || STAFF_CARD_SKIP.indexOf(n) >= 0 || TY_HIDE.indexOf(n) >= 0) return;
       if (!(TY_SALES[n] || castOf(n))) return;
       t = OTH;
     }
