@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261228173000">
+<meta name="app-ver" content="20261228181500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -1504,6 +1504,13 @@ const TY_SALES = {   // 1〜10月の売上（HOST2026ファイルの「売上」
   'れお': [0, 0, 38700, 46600, 937500, 33100, 10800, 32900, 15800, 18100],
   'ひそか': [5000, 5000, 21300, 61100, 0, 72200, 39500, 39500, 143000, 174400],
   'じん': [0, 0, 0, 0, 0, 0, 0, 0, 0, 30000],
+  'りん': [0, 0, 0, 42600, 0, 0, 0, 0, 0, 0],
+  'はやて': [0, 0, 5000, 25800, 22300, 7900, 15800, 0, 0, 0],
+  'かおる': [0, 0, 0, 0, 25800, 56600, 0, 0, 0, 0],
+  'だいや': [0, 0, 0, 0, 0, 185900, 54300, 10000, 0, 0],
+  'なぎさ': [0, 0, 15800, 23700, 0, 0, 0, 0, 0, 0],
+  'たくま': [0, 0, 0, 0, 5000, 141700, 30000, 0, 0, 0],
+  'れんと': [0, 0, 0, 0, 0, 0, 0, 5000, 0, 0],
 };
 const TEAM_DEFAULT = (() => {
   const m = {};
@@ -1561,14 +1568,22 @@ function tyTeams(){
   const names = new Set(Object.keys(TY_SALES));
   const mm = ym => (S.M && S.M.ym === ym) ? S.M : (S.tyM && S.tyM[ym]);
   ['2026-11', '2026-12'].forEach(ym => { const M = mm(ym); if (M) M.employees.forEach(e => names.add(e.name)); });
-  const out = {}; ['るか班', 'こうや班', 'るい班'].forEach(t => { out[t] = { team: t, leader: TEAM_LEADER[t], rows: [] }; });
+  const OTH = 'その他（班なし）';
+  const out = {}; ['るか班', 'こうや班', 'るい班'].forEach(t => { out[t] = { team: t, leader: TEAM_LEADER[t], rows: [] }; }); out[OTH] = { team: OTH, leader: '', rows: [] };
+  const goneK = GONE_NAMES.concat(ROSTER.removed || []).map(kanaKey);
+  const castOf = n => ['2026-11', '2026-12'].some(ym => { const M = mm(ym); return !!(M && M.employees.some(e => e.name === n && e.kind === 'cast')); });
   names.forEach(n => {
-    const t = teams[hexOf(n)]; if (!out[t]) return;
+    let t = teams[hexOf(n)];
+    if (!out[t] || t === OTH) {   // 班のない人も全員出す（辞めた人の一覧・運営は除く）
+      if (goneK.includes(kanaKey(n)) || STAFF_CARD_SKIP.indexOf(n) >= 0) return;
+      if (!(TY_SALES[n] || castOf(n))) return;
+      t = OTH;
+    }
     const mo = (TY_SALES[n] || []).slice(); while (mo.length < 12) mo.push(0);
     ['2026-11', '2026-12'].forEach((ym, k) => { const M = mm(ym); const e = M && M.employees.find(x => x.name === n); if (e) mo[10 + k] = empMonth(M, e.id)[1] || 0; });
     if (mo.some(v => v)) out[t].rows.push({ name: n, mo });
   });
-  return ['るか班', 'こうや班', 'るい班'].map(t => out[t]);
+  return ['るか班', 'こうや班', 'るい班', OTH].map(t => out[t]);
 }
 function tyCard(){
   if (S.role !== 'admin') return '';
@@ -3630,7 +3645,7 @@ async function pushAch(ym, M){
   const g = storeGrossOf(M), n = dayList(M).length;
   const o = { gross: g, days: n, at: Date.now() }; if (M.ach) o.tbl = M.ach;
   for (const nm of ACH_NAMES) await backend.saveExtra(nm, { ach: { [ym]: o } });
-  await tyLoad(); for (const t of tyTeams()) await backend.saveExtra(t.leader, { ty: { team: t.team, leader: t.leader, rows: t.rows, at: Date.now() } });   // 年間売上：自分の班の分だけ
+  await tyLoad(); for (const t of tyTeams().filter(x => x.leader)) await backend.saveExtra(t.leader, { ty: { team: t.team, leader: t.leader, rows: t.rows, at: Date.now() } });   // 年間売上：自分の班の分だけ
   for (const nm of Object.keys(OPS_TERMS)) {
     if (ACH_NAMES.includes(nm)) continue;
     const tb = termsTb(OPS_TERMS[nm]); if (!tb) continue;
