@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261225231500">
+<meta name="app-ver" content="20261228173000">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -2091,13 +2091,21 @@ function backInfoFor(e, ym){
 }
 function yearCard(e){
   const Y = YEAR_SALES[e.name]; if (!Y || !canDetail(e)) return '';
-  const tg = Y.rows.reduce((a, r) => a + r[1], 0), tn = Y.rows.reduce((a, r) => a + (r[2] || 0), 0), tnOk = Y.rows.every(r => r[2] != null);
+  // 取り込み済みの今月が、表の最後の月より後なら、今月の分（途中）を足す
+  let rows = Y.rows.map(r => [r[0], r[1], r[2], false]);
+  const mm = S.M && S.M.ym && /^2026-\d\d$/.test(S.M.ym) ? Number(S.M.ym.slice(5)) : 0;
+  if (mm && mm > rows[rows.length - 1][0] && S.M.days) {
+    let g = 0, n = 0, any = false;
+    Object.keys(S.M.days).forEach(d => { const r = S.M.days[d] && S.M.days[d].rows && S.M.days[d].rows[e.id]; if (r) { any = true; g += r[1] || 0; n += r[2] || 0; } });
+    if (any) rows.push([mm, g, n, true]);
+  }
+  const tg = rows.reduce((a, r) => a + r[1], 0), tn = rows.reduce((a, r) => a + (r[2] || 0), 0), tnOk = rows.every(r => r[2] != null);
   return `<div class="card"><h2>2026年 月別の実績</h2>
     <div class="scrollx"><table class="tbl"><thead><tr><th>月</th><th>総売</th><th>本数</th></tr></thead><tbody>
-    ${Y.rows.map(r => `<tr><td>${r[0]}月</td><td>${yen(r[1])}</td><td>${r[2] == null ? '—' : fmt(r[2])}</td></tr>`).join('')}
+    ${rows.map(r => `<tr><td>${r[0]}月${r[3] ? '（途中）' : ''}</td><td>${yen(r[1])}</td><td>${r[2] == null ? '—' : fmt(r[2])}</td></tr>`).join('')}
     <tr style="font-weight:700"><td>合計</td><td>${yen(tg)}</td><td>${tnOk ? fmt(tn) : '—'}</td></tr>
     </tbody></table></div>
-    <div class="note">${esc(Y.asof)}。年間ランキングのExcelの数字です。</div>
+    <div class="note">${esc(Y.asof)}。年間ランキングのExcelの数字です。${rows.some(r => r[3]) ? '「（途中）」の月は、取り込み済みのExcelの数字で、毎日変わります。' : ''}</div>
   </div>`;
 }
 function dormCard(e){
