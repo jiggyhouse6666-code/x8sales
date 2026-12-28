@@ -156,7 +156,8 @@ async function loadAll() {
 
 function listView() {
   const list = [...DATA.emps.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
-  app.innerHTML = `<div class="hero">
+  app.innerHTML = `<a href="./" style="display:block;text-align:center;text-decoration:none;color:inherit;border:1px solid #3a3550;border-radius:12px;padding:12px;margin:0 0 10px">← 店売りにもどる</a>
+    <div class="hero">
       <div class="brand">X8</div>
       <div class="hero-t">カルテ</div>
       <div class="muted">${list.length}人 ・ ${DATA.months.length}ヶ月分のデータ</div>
@@ -198,6 +199,7 @@ async function karteView(id) {
   const e = DATA.emps.get(id);
   const hex = hexOf(e.name);
   app.innerHTML = `<button id="back" class="ghost">← 一覧にもどる</button>
+    <a href="./" style="display:block;text-align:center;text-decoration:none;color:inherit;border:1px solid #3a3550;border-radius:12px;padding:12px;margin:0 0 10px">← 店売りにもどる</a>
     <div class="card"><h2>${esc(e.name)}</h2><div class="muted">${esc(e.kind || '')}</div></div>
     <div id="body">読み込み中…</div>`;
   document.getElementById('back').onclick = listView;
