@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261228173000">
+<meta name="app-ver" content="20261229140000">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -1187,7 +1187,7 @@ const NOT_NEW = ['ひなた', 'そら', 'ひそか', 'りあ', 'りょーた', '
 const isWorkRow = (r) => !!r && (['A出勤', 'B出勤', '遅刻'].includes(r[8]) || (!r[8] && r.slice(0, 8).some(n => n)));
 /* ---------- 従業員タブ ---------- */
 // Excelに日付がない人を手で入れる（名前: 本入店日）。Excelに日付が入ったら、そちらが優先されます。
-const MANUAL_JOIN = { 'みなと': '2026-11-02' };
+const MANUAL_JOIN = { 'みなと': '2026-11-02', 'えあ': '2026-12-09', 'ぜろ': '2026-12-09' };
 function joinedMap(M){ const j = {}; [S.prevM2, S.prevM, M].forEach(X => { if (X && X.joined) Object.assign(j, X.joined); });
   if (M && M.employees) M.employees.forEach(e => { if (MANUAL_JOIN[e.name] && !j[e.id]) j[e.id] = MANUAL_JOIN[e.name]; });
   return j; }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261228214500">
+<meta name="app-ver" content="20261229140000">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -653,10 +653,10 @@ label.chk input{width:20px; height:20px; margin-top:2px;}
     try {
       var wh = wbJ.Sheets['本部報告'];
       if (wh) for (var r2 = 15; r2 <= 60; r2++) {
-        var lb = str(val(wh, r2, 2)), hv = num(val(wh, r2, 4));
+        var lb = str(val(wh, r2, 2)), hv = num(val(wh, r2, 3)); if (hv === null) hv = num(val(wh, r2, 4));   // 数字はC列（古い形はD列）
         if (hv === null) continue;
         if (lb.indexOf('体験入店数') >= 0) hq.taiken = hv;
-        else if (lb.indexOf('本入店数') >= 0) hq.hon = hv;
+        else if (lb.indexOf('本入店数') >= 0 || lb.indexOf('本入店者') >= 0) hq.hon = hv;
         else if (lb.indexOf('退職者数') >= 0) hq.taishoku = hv;
         else if (lb.indexOf('定着者数') >= 0) hq.teichaku = hv;
         else if (lb.indexOf('在籍人数') >= 0) hq.zaiseki = hv;
@@ -1434,7 +1434,7 @@ function staffChangeCard(M){
 
 /* ---------- 従業員タブ ---------- */
 // Excelに日付がない人を手で入れる（名前: 本入店日）。Excelに日付が入ったら、そちらが優先されます。
-const MANUAL_JOIN = { 'みなと': '2026-11-02' };
+const MANUAL_JOIN = { 'みなと': '2026-11-02', 'えあ': '2026-12-09', 'ぜろ': '2026-12-09' };   // えあ・ぜろは設定シートの入店日
 function joinedMap(M){ const j = {}; [S.prevM2, S.prevM, M].forEach(X => { if (X && X.joined) Object.assign(j, X.joined); });
   if (M && M.employees) M.employees.forEach(e => { if (MANUAL_JOIN[e.name] && !j[e.id]) j[e.id] = MANUAL_JOIN[e.name]; });
   return j; }
