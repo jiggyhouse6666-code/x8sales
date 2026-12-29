@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20261229140000">
+<meta name="app-ver" content="20261229170000">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -700,9 +700,14 @@ label.chk input{width:20px; height:20px; margin-top:2px;}
         }
       }
     } catch (e) {}
+    var quit = {};   // 設定シートに退店日がある人（やめた人）
+    try {
+      var wsQ = wb.Sheets['設定'];
+      if (wsQ) for (var rq = 3; rq <= 130; rq++) { var nmQ = cleanName(val(wsQ, rq, 5)), qd = val(wsQ, rq, 9); if (!nmQ || nmQ === '登録名' || qd == null || qd === '' || typeof qd === 'string' && !/\d/.test(qd)) continue; quit[nameId(nmQ)] = 1; }
+    } catch (e) {}
     var achObj = null; try { achObj = parseAch(XLSX, wb); } catch (e) { report.warnings.push({ level: 'warn', msg: '達成率シートを読み込めませんでした: ' + (e && e.message || e) }); }
     var monthObj = {
-      pay: payMap, ach: achObj, titles: titles, entry: entry, joined: joined, hq: hq, evs: evs,
+      pay: payMap, ach: achObj, titles: titles, entry: entry, joined: joined, quit: quit, hq: hq, evs: evs,
       ym: ym, year: year, month: mon, daysInMonth: daysInMonth,
       employees: employees.map(function (e) { return { id: e.id, name: e.name, kind: e.kind }; }),
       days: days,
@@ -939,7 +944,7 @@ function hiddenSum(M){ const t = {}; KEYS8.forEach(k => t[k] = 0); dayList(M).fo
 const hexOf = (name) => { const s = String(name == null ? '' : name).normalize('NFKC').trim(); let h = 'u'; for (let i = 0; i < s.length; i++) h += s.charCodeAt(i).toString(16).padStart(4, '0'); return h; };
 // 公開用の月データ（個人の日別は入れない）と、個人ごとの日別データに分ける
 function splitMonth(M){
-  const pub = { ym: M.ym, year: M.year, month: M.month, daysInMonth: M.daysInMonth, employees: M.employees, metrics: M.metrics, entry: M.entry || {}, titles: M.titles || {}, joined: M.joined || {}, hq: M.hq || {}, days: {}, totals: {} };
+  const pub = { ym: M.ym, year: M.year, month: M.month, daysInMonth: M.daysInMonth, employees: M.employees, metrics: M.metrics, entry: M.entry || {}, titles: M.titles || {}, joined: M.joined || {}, quit: M.quit || {}, hq: M.hq || {}, days: {}, totals: {} };
   const privs = {};
   M.employees.forEach(e => { privs[e.id] = { days: {} }; if (M.pay && M.pay[e.id]) privs[e.id].pay = M.pay[e.id]; const t = new Array(9).fill(0); pub.totals[e.id] = t; });
   Object.keys(M.days).forEach(dd => {
@@ -1197,7 +1202,7 @@ function selectMonth(ym){
     unsubPrivPrev = backend.subPriv(prevYm(ym), S.hex, (P) => { S.privPrev = P; render(); }, () => {});
   }
 }
-const GONE_NAMES = ['やまと', 'れん', 'やみ', 'アイス', 'いおり', 'ウル', 'カウル', 'カルト', 'シオン', 'シユキ', 'ショウ', 'セナ', '重蔵', 'ミヤ', 'ユータ', 'ユキネ', 'ユキオ', 'ヨシツネ', 'ラノ', 'リト', 'ワカ'];   // アプリから消す人（ランキング・従業員一覧・出勤表など。Excelには残る）
+const GONE_NAMES = ['やまと', 'れん', 'やみ', 'アイス', 'いおり', 'ウル', 'カウル', 'カルト', 'シオン', 'シユキ', 'ショウ', 'セナ', '重蔵', 'ミヤ', 'ユータ', 'ユキネ', 'ユキオ', 'ヨシツネ', 'ラノ', 'リト', 'ワカ', 'せつな'];   // アプリから消す人（ランキング・従業員一覧・出勤表など。Excelには残る）
 let ROSTER = { removed: [], added: [] };   // 名簿（管理画面の「従業員の追加・削除」で変える。meta/roster に保存）
 // 一覧から外す人＝コードの GONE_NAMES ＋ 名簿で削除した人。名簿で足した人は一覧に入れる（数字は出ない）
 // 名前を比べるときは、ひらがな・カタカナの違いを無視する（外す名前の書き方が、データと違っても外れるように）
@@ -1419,6 +1424,8 @@ function staffChangeCard(M){
   const added = cur.filter(e => !pa.has(e.id));
   const ca = act(M);
   const left = S.prevM.employees.filter(e => keep(e) && pa.has(e.id) && !ca.has(e.id));
+  const qd = Object.assign({}, S.prevM && S.prevM.quit, M.quit);
+  const quitL = left.filter(e => qd[e.id]), absL = left.filter(e => !qd[e.id]);
   const nm = e => `<span class="chip">${esc(e.name)}</span>`;
   return `<div class="card"><h2>従業員の増減（前月比）</h2>
     <div class="row2"><div><div class="lbl">今月の出勤者</div><div class="big sm">${cur.length}人</div></div>
@@ -1427,7 +1434,8 @@ function staffChangeCard(M){
     <div class="lbl">増えた従業員（前月は出勤なし）</div>
     <div style="margin-top:4px"><span class="pos" style="font-family:Oswald;font-size:22px">+${added.length}人</span></div>
     <div class="chips">${added.length ? added.map(nm).join('') : '<span class="dim">いません</span>'}</div>
-    ${left.length ? `<div class="lbl" style="margin-top:12px">今月は出勤なし（前月は出勤）</div><div style="margin-top:4px"><span class="neg" style="font-family:Oswald;font-size:18px">−${left.length}人</span></div><div class="chips">${left.map(nm).join('')}</div>` : ''}
+    ${quitL.length ? `<div class="lbl" style="margin-top:12px">やめた従業員（退店日あり・前月は出勤）</div><div style="margin-top:4px"><span class="neg" style="font-family:Oswald;font-size:18px">−${quitL.length}人</span></div><div class="chips">${quitL.map(nm).join('')}</div>` : ''}
+    ${absL.length ? `<div class="lbl" style="margin-top:12px">出勤してない従業員（在籍・今月まだ出勤なし）</div><div style="margin-top:4px"><span class="neg" style="font-family:Oswald;font-size:18px">${absL.length}人</span></div><div class="chips">${absL.map(nm).join('')}</div>` : ''}
     <div class="note">出勤が1日以上ある人を数えています。るか・りお・かなたはプレイヤーと同じ扱いで数えます。この表示は管理者だけに出ます。</div>
   </div>`;
 }
