@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="app-ver" content="20270101094500">
+<meta name="app-ver" content="20270102064500">
 <script>/* ホーム画面のアプリが古い版のままにならないよう、開くたびに最新版を確認して、違えば読み直す */
 (function(){try{var me=document.querySelector('meta[name="app-ver"]').content;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="app-ver" content="(\d+)"/);if(m&&m[1]!==me&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.reload();}}).catch(function(){});}catch(e){}})();</script>
 
@@ -2881,7 +2881,7 @@ const SH_CAL0 = { '2026-12': { kind: 'cal', ym: '2026-12', personalOff: 3, close
   { d: 5, t: 'お客様感謝祭', n: '' }, { d: 7, t: 'THE MATCH', n: '' }, { d: 14, t: 'THE MATCH', n: '' }, { d: 16, t: 'お客様感謝祭', n: '' },
   { d: 20, t: '春葵 るか PDバースデーイベント', n: 'ドレスコード 全身黒(パーカーなどでもおけ)' }, { d: 24, t: 'クリスマスイベント', n: 'クリスマスカラーの入った格好' }, { d: 29, t: '2026年年間締日', n: '' } ] },
   '2027-01': { kind: 'cal', ym: '2027-01', personalOff: 2, closed: [1, 2, 3, 12, 19, 26], events: [
-    { d: 4, t: '新年営業・鏡開き', n: 'ナンバーワンから一言挨拶。袴を着たい人は各自で準備' }, { d: 10, t: '新春イベント', n: 'ショットを規定数飲んだ人にポチ袋（お酒・日本酒・お雑煮）※内容は案' },
+    { d: 4, t: '新年営業・鏡開き', n: 'ナンバーワンから一言挨拶。袴を着たい人は各自で準備' }, { d: 10, t: '新春イベント', n: 'ショットを規定数飲んだ人にポチ袋をプレゼント（中身：お酒・日本酒・お雑煮）' },
     { d: 25, t: '看板争奪戦', n: '売上上位3名が対象' }, { d: 31, t: '1月締め日', n: '1/30から変更' } ] },
   '2027-02': { kind: 'cal', ym: '2027-02', closed: [], events: [
     { d: 2, t: '2027年 AWARD', n: '' }, { d: 5, t: 'お客様感謝祭', n: '' }, { d: 14, t: 'バレンタインイベント', n: '' }, { d: 15, t: 'お客様感謝祭', n: '' },
